@@ -1,0 +1,4346 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cat Valley 🐱</title>
+<style>
+/* ===== RESET & BASE ===== */
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0e0820;overflow:hidden;font-family:'Courier New',monospace;user-select:none}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+
+/* ===== GAME CONTAINER ===== */
+#game-container{
+  position:relative;width:100vw;height:100vh;
+  display:flex;align-items:center;justify-content:center;background:#0e0820
+}
+#game-canvas{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  image-rendering:pixelated
+}
+
+/* ===== HUD OVERLAY ===== */
+#hud{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:10
+}
+
+/* ===== DIALOGUE BOX ===== */
+#dialogue-overlay{
+  position:absolute;bottom:2%;left:50%;transform:translateX(-50%);
+  width:68%;max-width:480px;
+  background:#f0e8c8;border:3px solid #8a6030;
+  padding:6px 36px 6px 52px;display:none;
+  pointer-events:auto;cursor:pointer;z-index:20;
+  box-shadow:3px 3px 0 #5a4010;min-height:52px
+}
+#dialogue-portrait-wrap{
+  position:absolute;left:6px;bottom:4px;
+  width:40px;height:40px;border:2px solid #8a6030;
+  background:#e8d0a0;overflow:hidden
+}
+#dialogue-name{
+  font-size:9px;color:#cc6622;margin-bottom:2px;
+  font-family:'Courier New',monospace;font-weight:bold;letter-spacing:1px;line-height:1.2
+}
+#dialogue-text{
+  font-size:10px;color:#3a2010;line-height:1.45;
+  font-family:'Courier New',monospace;
+  overflow:hidden;max-height:38px
+}
+#dialogue-arrow{
+  position:absolute;bottom:5px;right:8px;
+  font-size:10px;color:#8a6030;animation:blink .7s step-end infinite
+}
+@keyframes blink{50%{opacity:0}}
+
+/* ===== INVENTORY PANEL ===== */
+#inventory-panel{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:#1a0e2e;border:3px solid #554466;
+  padding:16px;display:none;z-index:30;pointer-events:auto;
+  min-width:340px
+}
+#inventory-title{
+  font-family:'Courier New',monospace;font-size:10px;
+  color:#ffcc66;margin-bottom:12px;letter-spacing:2px;
+  text-transform:uppercase
+}
+#inventory-grid{
+  display:grid;grid-template-columns:repeat(6,48px);gap:4px
+}
+.inv-slot{
+  width:48px;height:48px;background:#140820;border:2px solid #443355;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;position:relative;font-size:22px;transition:all .15s
+}
+.inv-slot:hover{border-color:#ffcc66;background:#2a1840}
+.inv-slot.selected{border-color:#ffcc66;box-shadow:0 0 8px #ffcc6644}
+.inv-count{
+  position:absolute;bottom:2px;right:3px;
+  font-size:8px;color:#ffcc66;font-family:'Courier New',monospace;font-weight:bold
+}
+.inv-close{
+  position:absolute;top:8px;right:12px;
+  color:#9977cc;font-size:12px;cursor:pointer;font-family:'Courier New',monospace
+}
+.inv-close:hover{color:#ffcc66}
+
+/* ===== SHOP PANEL ===== */
+#shop-panel{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:#f0e4c8;border:3px solid #8a6030;
+  padding:16px;display:none;z-index:30;pointer-events:auto;
+  min-width:380px;box-shadow:6px 6px 0 #5a4010
+}
+#shop-title{
+  font-family:'Courier New',monospace;font-size:12px;
+  color:#442200;margin-bottom:12px;letter-spacing:2px;
+  text-align:center;border-bottom:2px solid #c8a060;padding-bottom:8px
+}
+#shop-items{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.shop-item{
+  background:#e8d0a8;border:2px solid #c8a060;
+  padding:10px;cursor:pointer;transition:all .15s;
+  display:flex;align-items:center;gap:8px
+}
+.shop-item:hover{background:#ffeedd;border-color:#ff8833}
+.shop-item-icon{font-size:24px}
+.shop-item-info{flex:1}
+.shop-item-name{font-size:10px;color:#442200;font-family:'Courier New',monospace;font-weight:bold}
+.shop-item-price{font-size:10px;color:#8a5020;font-family:'Courier New',monospace;margin-top:2px}
+.shop-close{
+  position:absolute;top:8px;right:12px;
+  color:#8a6030;font-size:12px;cursor:pointer;font-family:'Courier New',monospace
+}
+.shop-close:hover{color:#cc4422}
+
+/* ===== NOTIFICATION ===== */
+#notification{
+  position:absolute;top:12%;left:50%;transform:translateX(-50%);
+  background:rgba(20,50,20,0.9);border:2px solid #44aa44;
+  padding:8px 16px;font-size:11px;color:#88ff66;
+  font-family:'Courier New',monospace;display:none;z-index:25;
+  white-space:nowrap
+}
+
+/* ===== CONTROLS HINT ===== */
+#controls-hint{
+  position:absolute;bottom:2%;right:1%;
+  background:rgba(0,0,0,0.5);padding:6px 10px;
+  font-size:9px;color:#888;font-family:'Courier New',monospace;
+  line-height:1.8;pointer-events:none
+}
+
+/* ===== TITLE SCREEN ===== */
+#title-screen{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  background:#1a0e2e;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:100;
+  pointer-events:auto
+}
+#title-logo{
+  font-family:'Courier New',monospace;font-size:36px;
+  color:#ffcc66;text-shadow:4px 4px 0 #b8660a;
+  letter-spacing:4px;margin-bottom:8px;
+  animation:titleFloat 3s ease-in-out infinite
+}
+@keyframes titleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+#title-sub{
+  font-family:'Courier New',monospace;font-size:14px;
+  color:#c8a8e8;letter-spacing:3px;margin-bottom:48px
+}
+.title-btn{
+  font-family:'Courier New',monospace;font-size:12px;
+  background:#2a1840;border:2px solid #554466;
+  color:#c8a8e8;padding:12px 32px;cursor:pointer;
+  margin:6px;letter-spacing:2px;transition:all .15s;
+  text-transform:uppercase
+}
+.title-btn:hover{background:#6644aa;border-color:#ffcc66;color:#ffcc66}
+
+/* ===== PAUSE SCREEN ===== */
+#pause-screen{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  background:rgba(10,5,20,0.8);display:none;
+  flex-direction:column;align-items:center;justify-content:center;
+  z-index:50;pointer-events:auto
+}
+#pause-title{
+  font-family:'Courier New',monospace;font-size:24px;
+  color:#ffcc66;margin-bottom:24px;letter-spacing:3px
+}
+
+/* ===== QUEST TRACKER ===== */
+#quest-tracker{
+  position:absolute;top:2%;right:1%;
+  background:rgba(10,5,20,0.85);border:2px solid #443366;
+  padding:10px;min-width:180px;pointer-events:none
+}
+#quest-title{
+  font-size:8px;color:#cc88ff;font-family:'Courier New',monospace;
+  letter-spacing:2px;margin-bottom:6px;border-bottom:1px solid #332244;padding-bottom:4px
+}
+.quest-item{
+  font-size:9px;color:#c8a8e8;font-family:'Courier New',monospace;
+  margin:3px 0;line-height:1.4
+}
+.quest-item.done{color:#88cc66;text-decoration:line-through}
+
+/* ===== SEASON / TIME BAR ===== */
+#info-bar{
+  position:absolute;top:1%;left:1%;
+  background:rgba(10,5,20,0.85);border:2px solid #332244;
+  padding:6px 10px;display:flex;gap:16px;align-items:center
+}
+.info-item{
+  font-size:9px;color:#ffcc66;font-family:'Courier New',monospace;
+  text-align:center
+}
+.info-label{color:#9977cc;font-size:8px;display:block;margin-bottom:1px}
+
+/* ===== STATS BAR ===== */
+#stats-bar{
+  position:absolute;top:1%;left:50%;transform:translateX(-50%);
+  background:rgba(10,5,20,0.85);border:2px solid #332244;
+  padding:6px 12px;display:flex;gap:12px;align-items:center
+}
+.stat-item{display:flex;align-items:center;gap:4px}
+.stat-bar-bg{
+  width:60px;height:8px;background:#1a0e2e;border:1px solid #332244;
+  position:relative;overflow:hidden
+}
+.stat-bar-fill{height:100%;transition:width .3s ease;position:relative}
+.stat-bar-fill::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:rgba(255,255,255,0.2)
+}
+.stat-hp .stat-bar-fill{background:#ee4444}
+.stat-st .stat-bar-fill{background:#44aaee}
+.stat-xp .stat-bar-fill{background:#88cc44}
+.stat-label-sm{font-size:8px;color:#ffcc66;font-family:'Courier New',monospace}
+
+/* ===== HOTBAR ===== */
+#hotbar{
+  position:absolute;bottom:1%;left:50%;transform:translateX(-50%);
+  display:flex;gap:3px;background:rgba(10,5,20,0.85);
+  border:2px solid #332244;padding:4px
+}
+.hotbar-slot{
+  width:44px;height:44px;background:#140820;border:2px solid #332244;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:20px;position:relative;transition:all .1s
+}
+.hotbar-slot.active{border-color:#ffcc66;background:#2a1840;box-shadow:0 0 6px #ffcc6644}
+.hotbar-slot:hover{border-color:#9977cc}
+.hotbar-num{
+  position:absolute;top:2px;left:3px;
+  font-size:7px;color:#6644aa;font-family:'Courier New',monospace
+}
+
+/* ===== TOOLTIP ===== */
+#tooltip{
+  position:absolute;background:#1a0e2e;border:2px solid #ffcc66;
+  padding:6px 10px;font-size:10px;color:#f0e8d0;
+  font-family:'Courier New',monospace;display:none;z-index:40;
+  pointer-events:none;max-width:160px;line-height:1.5
+}
+
+/* ===== LOADING SCREEN ===== */
+#loading-screen{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  background:#0e0820;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:200
+}
+#loading-text{
+  font-family:'Courier New',monospace;font-size:12px;
+  color:#9977cc;letter-spacing:3px;margin-bottom:16px
+}
+#loading-bar-bg{
+  width:240px;height:8px;background:#1a0e2e;border:2px solid #332244
+}
+#loading-bar{height:100%;background:#6644aa;transition:width .3s;width:0}
+</style>
+</head>
+<body>
+<div id="game-container">
+  <!-- Main game canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Loading screen -->
+  <div id="loading-screen">
+    <div style="font-family:'Courier New',monospace;font-size:28px;color:#ffcc66;margin-bottom:8px;letter-spacing:4px">🐱 CAT VALLEY</div>
+    <div id="loading-text">LOADING WORLD...</div>
+    <div id="loading-bar-bg"><div id="loading-bar"></div></div>
+  </div>
+
+  <!-- Title screen -->
+  <div id="title-screen" style="display:none">
+    <canvas id="title-canvas" width="400" height="200" style="margin-bottom:16px;image-rendering:pixelated"></canvas>
+    <div id="title-logo">🐱 CAT VALLEY</div>
+    <div id="title-sub">✦ A COZY FARMING ADVENTURE ✦</div>
+    <button class="title-btn" onclick="Game.startNewGame()">▶ NEW GAME</button>
+    <button class="title-btn" onclick="Game.loadGame()">📂 CONTINUE</button>
+    <button class="title-btn" id="title-controls-btn" onclick="Game.showControls()">⌨ CONTROLS</button>
+    <div style="font-family:'Courier New',monospace;font-size:9px;color:#554466;margin-top:24px;letter-spacing:2px">
+      WASD/ARROWS: MOVE &nbsp; E: INTERACT &nbsp; I: INVENTORY &nbsp; ESC: PAUSE
+    </div>
+  </div>
+
+  <!-- Pause screen -->
+  <div id="pause-screen">
+    <div id="pause-title">⏸ PAUSED</div>
+    <button class="title-btn" onclick="Game.resume()">▶ RESUME</button>
+    <button class="title-btn" onclick="Game.saveGame()">💾 SAVE GAME</button>
+    <button class="title-btn" onclick="Game.returnToTitle()">🏠 MAIN MENU</button>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" style="display:none">
+    <!-- Info bar: season/time/day -->
+    <div id="info-bar">
+      <div class="info-item"><span class="info-label">SEASON</span><span id="hud-season">🌸 Spring</span></div>
+      <div class="info-item"><span class="info-label">DAY</span><span id="hud-day">1</span></div>
+      <div class="info-item"><span class="info-label">TIME</span><span id="hud-time">06:00</span></div>
+      <div class="info-item"><span class="info-label">PAWS</span><span id="hud-gold">💰 0</span></div>
+    </div>
+
+    <!-- Stats bar -->
+    <div id="stats-bar">
+      <div class="stat-item stat-hp">
+        <span class="stat-label-sm">❤</span>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-hp" style="width:100%"></div></div>
+      </div>
+      <div class="stat-item stat-st">
+        <span class="stat-label-sm">💧</span>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-st" style="width:100%"></div></div>
+      </div>
+      <div class="stat-item stat-xp">
+        <span class="stat-label-sm">⭐</span>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-xp" style="width:0%"></div></div>
+      </div>
+      <span style="font-size:9px;color:#ffcc66;font-family:'Courier New',monospace" id="hud-level">Lv.1</span>
+    </div>
+
+    <!-- Quest tracker -->
+    <div id="quest-tracker">
+      <div id="quest-title">📜 QUESTS</div>
+      <div id="quest-list"></div>
+    </div>
+
+    <!-- Hotbar -->
+    <div id="hotbar"></div>
+
+    <!-- Dialogue -->
+    <div id="dialogue-overlay" onclick="Dialogue.advance()">
+      <div id="dialogue-portrait-wrap"><canvas id="dialogue-portrait" width="40" height="40" style="image-rendering:pixelated;display:block"></canvas></div>
+      <div id="dialogue-name"></div>
+      <div id="dialogue-text"></div>
+      <div id="dialogue-arrow">▼</div>
+    </div>
+
+    <!-- Inventory -->
+    <div id="inventory-panel">
+      <div id="inventory-title">🎒 INVENTORY</div>
+      <span class="inv-close" onclick="UI.closeInventory()">[X] CLOSE</span>
+      <div id="inventory-grid"></div>
+      <div style="margin-top:10px;font-size:9px;color:#9977cc;font-family:'Courier New',monospace">
+        CLICK ITEM TO USE/EQUIP &nbsp;·&nbsp; <span id="inv-item-desc" style="color:#ffcc66"></span>
+      </div>
+    </div>
+
+    <!-- Shop -->
+    <div id="shop-panel">
+      <div id="shop-title">🐟 CAPTAIN GILL'S FISH MARKET</div>
+      <span class="shop-close" onclick="UI.closeShop()">[X]</span>
+      <div id="shop-items"></div>
+      <div style="margin-top:10px;font-size:10px;color:#8a6030;font-family:'Courier New',monospace;text-align:right">
+        Balance: <span id="shop-balance" style="color:#cc4422">0</span> 🐾
+      </div>
+    </div>
+
+    <!-- Notification toast -->
+    <div id="notification"></div>
+
+    <!-- Tooltip -->
+    <div id="tooltip"></div>
+
+    <!-- Controls hint -->
+    <div id="controls-hint">
+      WASD: Move &nbsp; E: Interact<br>
+      I: Inventory &nbsp; 1-8: Hotbar<br>
+      ESC: Pause &nbsp; F: Farm/Fish
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  CAT VALLEY — Complete Game Engine
+//  Architecture: Entity-Component, Canvas2D, Vanilla JS
+// ============================================================
+
+'use strict';
+
+// ===== CONSTANTS =====
+const TILE = 32;        // Tile size in pixels
+const SCALE = 2;        // Pixel art scale multiplier
+const CANVAS_W = 480;   // Native game width
+const CANVAS_H = 270;   // Native game height (16:9)
+const FPS_TARGET = 60;
+
+// ===== COLOR PALETTE (from Art Bible) =====
+const PAL = {
+  // Warm
+  cream:'#fff8e8', butter:'#ffecc0', honey:'#ffcc66', amber:'#ffaa44',
+  pumpkin:'#ff8844', terracotta:'#dd6633', bark:'#8a5030', darkwood:'#5a3020',
+  // Nature
+  mintdew:'#e8f8d0', grass:'#c0e888', leaf:'#88cc44', forest:'#669933',
+  pine:'#446622', deepforest:'#2a4414', sky:'#b0d8f0', cerulean:'#7ab8e0',
+  // Night
+  midnight:'#1a0e2e', deepviolet:'#2a1840', indigo:'#3a2460', dusk:'#554466',
+  starlight:'#6644aa', lavender:'#9977cc', paleviolet:'#c8a8e8',
+  // Cat colors
+  orange:'#e8883a', orangeShadow:'#c06020', orangeHighlight:'#ffaa60',
+  tuxedoBody:'#222228', whiteBody:'#f8f4ec',
+  // UI
+  dialogBg:'#f0e8c8', dialogBorder:'#8a6030', dialogText:'#3a2010',
+};
+
+// ===== GAME STATE =====
+const State = {
+  scene: 'loading', // loading | title | playing | paused
+  day: 1,
+  hour: 6, minute: 0,  // 6am start
+  season: 0,           // 0=spring 1=summer 2=autumn 3=winter
+  seasonDay: 1,        // day within season (1-28)
+  gold: 500,
+  player: {
+    x: 15 * TILE, y: 12 * TILE,
+    vx: 0, vy: 0,
+    speed: 80,
+    hp: 100, maxHp: 100,
+    stamina: 100, maxStamina: 100,
+    xp: 0, level: 1,
+    facing: 'down',
+    state: 'idle',     // idle|walk|run|sleep|eat|happy|angry
+    stateTimer: 0,
+    animFrame: 0, animTimer: 0,
+  },
+  inventory: [],
+  hotbar: [null,null,null,null,null,null,null,null],
+  hotbarSelected: 0,
+  crops: [],           // {x,y,type,stage,timer,watered}
+  relationships: {},   // npcId -> {level,points}
+  quests: [],
+  weatherType: 'sunny', // sunny|rain|snow|wind|fog|storm
+  weatherTimer: 0,
+  particles: [],
+  notifications: [],
+  camera: { x: 0, y: 0 },
+  keys: {},
+  mouseX: 0, mouseY: 0,
+  frameCount: 0,
+  dt: 0,
+  lastTime: 0,
+};
+
+// ===== ITEM DEFINITIONS =====
+const ITEMS = {
+  watering_can: { name:'Watering Can', icon:'💧', type:'tool', desc:'Water your crops', tool:'water' },
+  hoe:          { name:'Hoe',          icon:'🪛', type:'tool', desc:'Till the soil', tool:'hoe' },
+  fishing_rod:  { name:'Fishing Rod',  icon:'🎣', type:'tool', desc:'Fish in water', tool:'fish' },
+  axe:          { name:'Axe',          icon:'🪓', type:'tool', desc:'Chop wood', tool:'chop' },
+  pickaxe:      { name:'Pickaxe',      icon:'⛏', type:'tool', desc:'Mine rocks', tool:'mine' },
+  // Seeds
+  tomato_seed:  { name:'Tomato Seed',  icon:'🌱', type:'seed', desc:'Plant & water', crop:'tomato', days:6, price:20 },
+  corn_seed:    { name:'Corn Seed',    icon:'🌱', type:'seed', desc:'Summer crop',   crop:'corn',   days:8, price:30 },
+  carrot_seed:  { name:'Carrot Seed',  icon:'🌱', type:'seed', desc:'Autumn crop',  crop:'carrot', days:5, price:15 },
+  // Crops
+  tomato:   { name:'Tomato',   icon:'🍅', type:'crop', price:60,  desc:'Fresh tomato' },
+  corn:     { name:'Corn',     icon:'🌽', type:'crop', price:75,  desc:'Sweet corn' },
+  carrot:   { name:'Carrot',   icon:'🥕', type:'crop', price:50,  desc:'Crunchy carrot' },
+  pumpkin:  { name:'Pumpkin',  icon:'🎃', type:'crop', price:120, desc:'Autumn pumpkin' },
+  // Fish
+  bass:     { name:'Sea Bass',  icon:'🐟', type:'fish', price:120, desc:'Common fish' },
+  salmon:   { name:'Salmon',    icon:'🐠', type:'fish', price:200, desc:'Rare fish' },
+  octopus:  { name:'Octopus',   icon:'🐙', type:'fish', price:350, desc:'Very rare!' },
+  // Materials
+  wood:   { name:'Wood',   icon:'🪵', type:'material', price:30, desc:'Building material' },
+  stone:  { name:'Stone',  icon:'🪨', type:'material', price:25, desc:'Building material' },
+  coal:   { name:'Coal',   icon:'⬛', type:'material', price:40, desc:'Fuel for smelting' },
+  // Food
+  fish_meal:  { name:'Grilled Fish', icon:'🍣', type:'food', price:80,  heal:30, desc:'Restores 30 HP' },
+  veggie_soup:{ name:'Veggie Soup',  icon:'🍲', type:'food', price:120, heal:50, desc:'Restores 50 HP' },
+  cat_cookie: { name:'Cat Cookie',   icon:'🍪', type:'food', price:60,  stamina:40, desc:'+40 Stamina' },
+  // Gifts
+  catnip:   { name:'Catnip',    icon:'🌿', type:'gift', price:50,  friendship:20, desc:'Cats love this' },
+  sardines: { name:'Sardines',  icon:'🐟', type:'gift', price:80,  friendship:30, desc:'A nice gift' },
+  flowers:  { name:'Flowers',   icon:'🌸', type:'gift', price:60,  friendship:25, desc:'Pretty flowers' },
+};
+
+// ===== NPC DEFINITIONS =====
+const NPC_DEFS = [
+  {
+    id:'gill', name:'Captain Gill', job:'Fish Market', color:'#3a8acc',
+    x:22*TILE, y:10*TILE,
+    schedule:[
+      {hour:6,  action:'wander', area:{x:20,y:8,w:6,h:4}},
+      {hour:8,  action:'work',   pos:{x:22,y:10}},
+      {hour:18, action:'wander', area:{x:18,y:12,w:8,h:6}},
+      {hour:21, action:'sleep',  pos:{x:24,y:9}},
+    ],
+    shop:[
+      {id:'fishing_rod', price:200},
+      {id:'bass', price:80},
+      {id:'sardines', price:60},
+      {id:'fish_meal', price:120},
+    ],
+    dialogues:{
+      default:["Ờ... Cá tươi đây. Lấy đi nào.","Tôi không thích nói chuyện. Mua cá đi.","...biển hôm nay đẹp."],
+      morning:["Sáng sớm rồi. Cá vừa về.","Mặt trời lên là tôi đi câu. Đơn giản vậy thôi."],
+      rain:["Mưa. Tốt. Cá nhiều hơn.","Hôm nay câu được nhiều lắm."],
+      friend5:["Mày... câu khá đó.","Tao dạy mày kỹ thuật câu đêm nhé?"],
+    }
+  },
+  {
+    id:'latte', name:'Barista Latte', job:'Cat Café', color:'#e88830',
+    x:12*TILE, y:8*TILE,
+    schedule:[
+      {hour:7,  action:'work',   pos:{x:12,y:8}},
+      {hour:13, action:'wander', area:{x:10,y:6,w:6,h:8}},
+      {hour:20, action:'work',   pos:{x:12,y:8}},
+      {hour:23, action:'sleep',  pos:{x:13,y:7}},
+    ],
+    shop:[
+      {id:'fish_meal',   price:100},
+      {id:'veggie_soup', price:150},
+      {id:'cat_cookie',  price:80},
+    ],
+    dialogues:{
+      default:["Chào chào!! Hôm nay muốn uống gì?","Latte mật ong hôm nay ngon lắm á~","Bạn trông mệt đó, uống cái gì đi!"],
+      morning:["Sáng sớm ghé cafe rồi nè! Dễ thương thế!"],
+      rain:["Mưa rồi! Vào đây ngồi ấm nào~","Hôm nay pha thêm ca cao cho ấm nhé?"],
+      friend5:["Tao học được recipe mới rồi! Thử nhé?"],
+    }
+  },
+  {
+    id:'mew', name:'Farmer Mew', job:'Farmer', color:'#88aa44',
+    x:8*TILE, y:16*TILE,
+    schedule:[
+      {hour:5,  action:'wander', area:{x:5,y:14,w:8,h:8}},
+      {hour:8,  action:'work',   pos:{x:8,y:16}},
+      {hour:12, action:'wander', area:{x:6,y:18,w:4,h:4}},
+      {hour:17, action:'work',   pos:{x:8,y:16}},
+      {hour:21, action:'sleep',  pos:{x:7,y:15}},
+    ],
+    shop:[
+      {id:'tomato_seed', price:20},
+      {id:'corn_seed',   price:30},
+      {id:'carrot_seed', price:15},
+      {id:'hoe',         price:150},
+      {id:'watering_can',price:200},
+    ],
+    dialogues:{
+      default:["Đất tốt, hạt tốt, tay siêng là đủ.","Mùa này trồng cà chua đi. Tốt lắm.","Nhớ tưới cây mỗi ngày đó!"],
+      morning:["Dậy sớm vậy? Tốt! Nông dân phải vậy."],
+      rain:["Hôm nay khỏi tưới nước rồi, trời làm hết."],
+      friend5:["Mày nông nghiệp giỏi đó! Tao chỉ thêm bí quyết nhé."],
+    }
+  },
+  {
+    id:'magister', name:'Magister', job:'Wizard', color:'#8844cc',
+    x:28*TILE, y:6*TILE,
+    schedule:[
+      {hour:10, action:'work',   pos:{x:28,y:6}},
+      {hour:14, action:'wander', area:{x:26,y:4,w:6,h:6}},
+      {hour:22, action:'work',   pos:{x:28,y:6}},
+      {hour:3,  action:'sleep',  pos:{x:29,y:5}},
+    ],
+    shop:[
+      {id:'catnip',  price:100},
+      {id:'flowers', price:80},
+    ],
+    dialogues:{
+      default:["Ngươi mang theo vận mệnh kỳ lạ...","Ta cảm nhận được aura catnip từ người ngươi.","Cẩn thận chiếc đuôi ngươi — nó nói dối."],
+      night:["Đêm nay sao hôm sáng. Điềm lành.","Bóng tối che giấu nhiều bí mật của thung lũng..."],
+      friend5:["Ta sẽ dạy ngươi phép thuật... nếu ngươi xứng."],
+    }
+  },
+  {
+    id:'whiskers', name:'Dr. Whiskers', job:'Doctor', color:'#cc4466',
+    x:18*TILE, y:18*TILE,
+    schedule:[
+      {hour:8,  action:'work',   pos:{x:18,y:18}},
+      {hour:12, action:'wander', area:{x:16,y:16,w:6,h:6}},
+      {hour:17, action:'work',   pos:{x:18,y:18}},
+      {hour:22, action:'sleep',  pos:{x:19,y:17}},
+    ],
+    shop:[],
+    dialogues:{
+      default:["Sức khỏe là trên hết. Ngủ đủ giấc nhé.","Bổ sung thêm cá vào chế độ ăn sẽ tốt hơn.","Stress không tốt cho mèo đâu!"],
+      morning:["Chào buổi sáng! Đã ăn gì chưa?"],
+      friend5:["Tao có thuốc tăng stamina đặc biệt làm cho mày nhé."],
+    }
+  },
+];
+
+// ===== QUEST DEFINITIONS =====
+const QUEST_DEFS = [
+  {
+    id:'first_steps', title:'Những bước đầu tiên',
+    steps:[
+      {desc:'Nói chuyện với Farmer Mew', type:'talk', target:'mew', done:false},
+      {desc:'Cuốc 3 ô đất', type:'hoe', count:3, progress:0, done:false},
+      {desc:'Trồng 2 hạt giống', type:'plant', count:2, progress:0, done:false},
+    ],
+    reward:{gold:200, items:['tomato_seed','tomato_seed','tomato_seed']},
+    xp:50,
+  },
+  {
+    id:'fishing_lesson', title:'Bài học câu cá',
+    steps:[
+      {desc:'Lấy cần câu từ Captain Gill', type:'have_item', item:'fishing_rod', done:false},
+      {desc:'Câu được 3 con cá', type:'fish', count:3, progress:0, done:false},
+    ],
+    reward:{gold:300, items:['bass','bass']},
+    xp:80,
+  },
+  {
+    id:'cozy_morning', title:'Buổi sáng cozy',
+    steps:[
+      {desc:'Ghé cafe của Barista Latte', type:'talk', target:'latte', done:false},
+      {desc:'Thu hoạch 5 cây trồng', type:'harvest', count:5, progress:0, done:false},
+    ],
+    reward:{gold:150, items:['cat_cookie','cat_cookie']},
+    xp:60,
+  },
+];
+
+// ===== TILEMAP =====
+// 0=grass 1=dirt 2=water 3=path 4=deep_grass 5=sand 6=farmland 7=farmland_wet
+// 8=rock 9=wood_floor 10=wall 11=door 12=fence 13=cave_floor
+// LEGEND: # walkable, X blocked, W water
+const MAP_W = 40, MAP_H = 30;
+
+const BASE_MAP = [
+  //0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39
+  [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], // 0
+  [4, 4, 4, 4, 4, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], // 1
+  [4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], // 2
+  [4, 4, 0, 9, 9, 9, 9, 9, 9,10,10, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,10,10, 9, 9, 9, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], // 3
+  [4, 4, 0, 9, 9, 9, 9, 9, 9,11, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,11, 9, 9, 9, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], // 4
+  [4, 4, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], // 5
+  [4, 4, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 4, 4, 4, 4, 8, 4, 4, 4, 4, 4, 4, 4], // 6
+  [4, 4, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], // 7
+  [4, 4, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0,10,10, 0, 4, 4, 4, 4, 4, 4, 4, 4], // 8
+  [4, 4, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0,11, 9, 0, 4, 4, 4, 4, 4, 4, 4, 4], // 9
+  [4, 4, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4], //10
+  [4, 4, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4], //11
+  [4, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4], //12
+  [4, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4], //13
+  [4, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //14
+  [4, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //15
+  [4, 0, 0, 6, 6, 6, 6, 6, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //16
+  [4, 0, 0, 6, 6, 6, 6, 6, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //17
+  [4, 0, 0, 6, 6, 6, 6, 6, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //18
+  [4, 4, 0, 6, 6, 6, 6, 6, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //19
+  [4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //20
+  [4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //21
+  [4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //22
+  [4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //23
+  [4, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 0, 4, 0, 0, 3, 3, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //24
+  [4, 4, 4, 4, 4, 5, 5, 5, 5, 2, 2, 0, 4, 4, 0, 0, 3, 3, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //25
+  [4, 4, 4, 4, 4, 5, 5, 5, 5, 2, 0, 4, 4, 4, 4, 0, 0, 3, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //26
+  [4, 4, 4, 4, 4, 4, 5, 5, 5, 0, 4, 4, 4, 4, 4, 4, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //27
+  [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //28
+  [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], //29
+];
+
+// Tile walkability: true = can walk
+const TILE_WALK = {
+  0:true, 1:true, 2:false, 3:true, 4:true, 5:true,
+  6:true, 7:true, 8:false, 9:true, 10:false, 11:true,
+  12:false, 13:true
+};
+
+// Tile colors for rendering
+const TILE_COLORS = [
+  '#88cc44', // 0 grass
+  '#c87840', // 1 dirt
+  '#5588cc', // 2 water
+  '#d4b878', // 3 path
+  '#669933', // 4 deep_grass
+  '#e8d090', // 5 sand
+  '#8a5030', // 6 farmland
+  '#5a7040', // 7 farmland_wet
+  '#888880', // 8 rock
+  '#c8946c', // 9 wood_floor
+  '#8a7068', // 10 wall
+  '#6a4828', // 11 door
+  '#c8a060', // 12 fence
+  '#444438', // 13 cave
+];
+
+// ===== BUILDINGS (render as overlays) =====
+const BUILDINGS = [
+  // Café (top-left area)
+  {type:'cafe',   x:9, y:3, w:8, h:3, name:"Latte's Café",    npc:'latte'},
+  // Fish market (top-center)
+  {type:'shop',   x:22,y:3, w:6, h:3, name:"Captain Gill's",  npc:'gill'},
+  // Wizard tower (far right)
+  {type:'wizard', x:27,y:8, w:4, h:3, name:"Magister's Tower",npc:'magister'},
+  // Doctor's office
+  {type:'doctor', x:16,y:17,w:4, h:3, name:"Dr. Whiskers",    npc:'whiskers'},
+  // Farm area indicator (no building, just fence)
+];
+
+// Props (trees, decorations)
+const PROPS = [
+  // Trees
+  {type:'tree', x:2, y:2}, {type:'tree', x:34,y:3}, {type:'tree', x:36,y:6},
+  {type:'tree', x:1, y:7}, {type:'tree', x:1, y:13},{type:'tree', x:1, y:20},
+  {type:'tree', x:30,y:12},{type:'tree', x:32,y:15},{type:'tree', x:35,y:18},
+  {type:'tree', x:2, y:27},{type:'tree', x:8, y:27},{type:'tree', x:14,y:27},
+  // Flowers
+  {type:'flower', x:5, y:5, color:'#ffaacc'},
+  {type:'flower', x:27,y:5, color:'#ffee66'},
+  {type:'flower', x:6, y:20,color:'#aaccff'},
+  {type:'flower', x:24,y:20,color:'#ffaacc'},
+  // Rocks
+  {type:'rock', x:33,y:2},{type:'rock', x:37,y:5},{type:'rock', x:38,y:8},
+  // Well
+  {type:'well', x:20,y:14},
+  // Lamp posts
+  {type:'lamp', x:15,y:7},{type:'lamp', x:15,y:13},
+];
+
+// ===== CANVAS SETUP =====
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const scaleX = window.innerWidth / CANVAS_W;
+  const scaleY = window.innerHeight / CANVAS_H;
+  const scale = Math.min(scaleX, scaleY);
+  canvas.width = CANVAS_W;
+  canvas.height = CANVAS_H;
+  canvas.style.width = (CANVAS_W * scale) + 'px';
+  canvas.style.height = (CANVAS_H * scale) + 'px';
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+// ===== PIXEL ART RENDERER =====
+// High-quality pixel-art cats drawn with precise pixel grids
+const Sprite = {
+
+  // Core pixel-grid cat renderer — draws a detailed 16x20 cat sprite
+  // px,py = center-bottom anchor point
+  drawCat(ctx, px, py, config) {
+    const {color, shadowColor, eyeColor, nosColor, facing, state, frame, scale=1} = config;
+    const s = Math.max(1, Math.round(scale));
+    const P = (x, y, w, h, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(Math.round(px + x*s), Math.round(py + y*s), w*s, h*s);
+    };
+
+    ctx.save();
+    // Flip for left-facing
+    if (facing === 'left') {
+      ctx.translate(px*2, 0);
+      ctx.scale(-1, 1);
+    }
+
+    const t = Date.now() / 1000;
+    const blink = (state === 'idle' && Math.floor(t * 2.5) % 8 === 0);
+    const breathe = (state === 'idle') ? Math.sin(t * 2) * 0.5 : 0;
+    const walkBob = (state === 'walk' || state === 'run') ? Math.abs(Math.sin(t * (state==='run'?14:9))) * -1.5 : 0;
+    const bodyY = Math.round(breathe + walkBob);
+    const tailWag = Math.sin(t * 3) * 2;
+    const isAngry = state === 'angry';
+    const isHappy = state === 'happy';
+    const isSleep = state === 'sleep';
+
+    // ── SHADOW beneath cat ──
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath();
+    ctx.ellipse(Math.round(px), Math.round(py + 1*s), 6*s, 2*s, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // ── TAIL ──
+    const tailC  = color;
+    const tailC2 = shadowColor;
+    if (!isSleep) {
+      if (facing === 'down' || facing === 'up') {
+        // Tail curling to the right with wag
+        const ty = Math.round(tailWag);
+        P(5, -8+ty+bodyY,  2, 3, tailC);
+        P(6, -11+ty+bodyY, 2, 3, tailC);
+        P(7, -13+ty+bodyY, 2, 4, tailC);
+        P(7, -14+ty+bodyY, 3, 2, tailC2); // tip
+      }
+    } else {
+      // Sleeping tail curls around body
+      P(-6, -1, 3, 2, tailC);
+      P(-7, -3, 2, 3, tailC);
+      P(-6, -5, 2, 2, tailC2);
+    }
+
+    // ── BODY ──
+    const bw = isAngry ? 12 : 10;
+    const bx = isAngry ? -6 : -5;
+    // Main body
+    P(bx,   -14+bodyY, bw, 14, color);
+    // Body shadow sides
+    P(bx,   -14+bodyY, 1,  14, shadowColor);
+    P(bx+bw-1,-14+bodyY,1,14, shadowColor);
+    // Belly lighter patch
+    P(-3, -10+bodyY, 6, 8, Sprite._lighten(color));
+    // Collar
+    P(-5, -5+bodyY, 10, 2, '#ff6688');
+    P(-5, -5+bodyY, 10, 1, '#ff99aa'); // collar highlight
+    // Small bell on collar
+    P(0,  -4+bodyY,  2,  2, '#ffcc44');
+
+    // ── EARS ──
+    if (isSleep) {
+      // Flat ears when sleeping
+      P(-5, -17+bodyY, 4, 3, color);
+      P(2,  -17+bodyY, 4, 3, color);
+    } else if (isAngry) {
+      // Flattened angry ears
+      P(-6, -17+bodyY, 4, 2, color);
+      P(3,  -17+bodyY, 4, 2, color);
+    } else {
+      // Normal pointy ears
+      P(-5, -20+bodyY, 3, 7, color);
+      P(-4, -21+bodyY, 2, 2, color);
+      P(3,  -20+bodyY, 3, 7, color);
+      P(4,  -21+bodyY, 2, 2, color);
+      // Inner ear pink
+      P(-4, -19+bodyY, 2, 4, '#ffaacc');
+      P(3,  -19+bodyY, 2, 4, '#ffaacc');
+    }
+
+    // ── HEAD (on top of body) ──
+    P(-5, -18+bodyY, 10, 6, color);
+    // Head top round
+    P(-4, -19+bodyY, 8, 2, color);
+    // Head shadow
+    P(-5, -18+bodyY, 1, 6, shadowColor);
+    P(4,  -18+bodyY, 1, 6, shadowColor);
+    // Cheek puffs
+    P(-5, -14+bodyY, 2, 2, Sprite._lighten(color));
+    P(4,  -14+bodyY, 2, 2, Sprite._lighten(color));
+
+    // ── EYES ──
+    if (isSleep) {
+      // Closed crescent eyes (cute sleep)
+      P(-4, -15+bodyY, 3, 1, eyeColor||'#1a0800');
+      P(-3, -16+bodyY, 2, 1, eyeColor||'#1a0800');
+      P(2,  -15+bodyY, 3, 1, eyeColor||'#1a0800');
+      P(2,  -16+bodyY, 2, 1, eyeColor||'#1a0800');
+    } else if (blink) {
+      // Blink — thin line
+      P(-4, -15+bodyY, 3, 1, eyeColor||'#1a0800');
+      P(2,  -15+bodyY, 3, 1, eyeColor||'#1a0800');
+    } else if (isHappy) {
+      // Happy ^_^ eyes
+      P(-4, -16+bodyY, 4, 1, eyeColor||'#1a0800');
+      P(-4, -15+bodyY, 1, 1, eyeColor||'#1a0800');
+      P(-1, -15+bodyY, 1, 1, eyeColor||'#1a0800');
+      P(1,  -16+bodyY, 4, 1, eyeColor||'#1a0800');
+      P(1,  -15+bodyY, 1, 1, eyeColor||'#1a0800');
+      P(4,  -15+bodyY, 1, 1, eyeColor||'#1a0800');
+    } else if (isAngry) {
+      // Angled angry eyes
+      P(-4, -17+bodyY, 4, 1, shadowColor); // angry brow
+      P(-3, -16+bodyY, 1, 1, shadowColor);
+      P(-4, -15+bodyY, 3, 3, eyeColor||'#1a0800');
+      P(-3, -14+bodyY, 1, 2, '#330000');
+      P(1,  -17+bodyY, 4, 1, shadowColor);
+      P(3,  -16+bodyY, 1, 1, shadowColor);
+      P(2,  -15+bodyY, 3, 3, eyeColor||'#1a0800');
+      P(3,  -14+bodyY, 1, 2, '#330000');
+    } else {
+      // Normal eyes — 3×4 with pupil
+      P(-4, -17+bodyY, 3, 4, eyeColor||'#1a0800');
+      P(2,  -17+bodyY, 3, 4, eyeColor||'#1a0800');
+      // White eye shine
+      P(-4, -17+bodyY, 1, 1, '#ffffff');
+      P(2,  -17+bodyY, 1, 1, '#ffffff');
+      // Pupil
+      P(-3, -15+bodyY, 2, 2, '#000000');
+      P(2,  -15+bodyY, 2, 2, '#000000');
+    }
+
+    // ── NOSE & MOUTH ──
+    if (!isSleep) {
+      ctx.fillStyle = nosColor || '#ff8899';
+      ctx.fillRect(Math.round(px-1*s), Math.round(py+(-12+bodyY)*s), 2*s, 2*s);
+      // Mouth
+      P(-2, -10+bodyY, 1, 1, shadowColor);
+      P(1,  -10+bodyY, 1, 1, shadowColor);
+      if (isHappy) {
+        P(-2, -9+bodyY,  1, 1, shadowColor);
+        P(1,  -9+bodyY,  1, 1, shadowColor);
+      }
+      // Whiskers
+      ctx.strokeStyle = Sprite._lighten(color);
+      ctx.lineWidth = Math.max(0.5, s*0.5);
+      ctx.globalAlpha = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(px-5*s, py+(-11+bodyY)*s); ctx.lineTo(px-9*s, py+(-12+bodyY)*s);
+      ctx.moveTo(px-5*s, py+(-10+bodyY)*s); ctx.lineTo(px-9*s, py+(-10+bodyY)*s);
+      ctx.moveTo(px+5*s, py+(-11+bodyY)*s); ctx.lineTo(px+9*s, py+(-12+bodyY)*s);
+      ctx.moveTo(px+5*s, py+(-10+bodyY)*s); ctx.lineTo(px+9*s, py+(-10+bodyY)*s);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // ── LEGS & PAWS ──
+    if (isSleep) {
+      // Tucked paws
+      P(-4, -2, 8, 3, color);
+      P(-4, -1, 8, 2, shadowColor);
+      // Paw toes
+      P(-4, 0, 2, 1, shadowColor); P(-2, 0, 2, 1, shadowColor);
+      P(0,  0, 2, 1, shadowColor); P(2,  0, 2, 1, shadowColor);
+    } else if (state === 'walk' || state === 'run') {
+      const spd = state === 'run' ? 12 : 8;
+      const loff = Math.round(Math.sin(t * spd) * 2);
+      // Front legs
+      P(-4, -2+loff,   3, 5, color);
+      P(-4,  2+loff,   3, 1, shadowColor); // foot shadow
+      P(2,  -2-loff,   3, 5, color);
+      P(2,   2-loff,   3, 1, shadowColor);
+      // Back paws peek at bottom
+      P(-3,  1-loff,   3, 2, Sprite._darken(color));
+      P(1,   1+loff,   3, 2, Sprite._darken(color));
+    } else {
+      // Standing legs
+      P(-4, -2, 3, 5, color);
+      P(2,  -2, 3, 5, color);
+      // Paw detail
+      P(-4,  2, 3, 1, shadowColor);
+      P(2,   2, 3, 1, shadowColor);
+      P(-4,  2, 1, 1, Sprite._lighten(color));
+      P(2,   2, 1, 1, Sprite._lighten(color));
+    }
+
+    ctx.restore();
+  },
+
+  // Color helpers
+  _lighten(hex) {
+    try {
+      const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+      return `rgb(${Math.min(255,r+40)},${Math.min(255,g+40)},${Math.min(255,b+40)})`;
+    } catch(e) { return hex; }
+  },
+  _darken(hex) {
+    try {
+      const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+      return `rgb(${Math.max(0,r-35)},${Math.max(0,g-35)},${Math.max(0,b-35)})`;
+    } catch(e) { return hex; }
+  },
+
+  // NPC cat at world coords
+  drawNPCCat(ctx, wx, wy, npc, camX, camY) {
+    const sx = Math.floor(wx - camX);
+    const sy = Math.floor(wy - camY);
+    if (sx < -32 || sx > CANVAS_W+32 || sy < -32 || sy > CANVAS_H+32) return;
+
+    const t = Date.now() / 1000;
+    const bounceY = npc.moving ? Math.abs(Math.sin(t * 9)) * -1.5 : 0;
+
+    const def = npc.def;
+    // Derive shadow color from base color
+    const shadow = Sprite._darken(def.color);
+
+    Sprite.drawCat(ctx, sx + 8, sy + 20 + bounceY, {
+      color: def.color,
+      shadowColor: shadow,
+      eyeColor: '#1a0800',
+      nosColor: '#ff8899',
+      facing: npc.facing || 'down',
+      state: npc.state || 'idle',
+      frame: Math.floor(t * 8) % 4,
+      scale: 1,
+    });
+
+    // Name tag (compact)
+    if (npc.showName) {
+      const nameW = 38;
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(sx - 10, sy - 6, nameW, 9);
+      ctx.fillStyle = '#ffee99';
+      ctx.font = '5px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(def.name.split(' ').slice(-1)[0], sx + 10, sy + 1);
+      ctx.textAlign = 'left';
+    }
+  },
+
+  // Player sprite
+  drawPlayer(ctx, px, py, player) {
+    const t = Date.now() / 1000;
+    const isMoving = player.state === 'walk' || player.state === 'run';
+    const bounceY = isMoving ? Math.abs(Math.sin(t * (player.state==='run'?14:9))) * -1.5 : 0;
+
+    Sprite.drawCat(ctx, px, py + bounceY, {
+      color: PAL.orange,
+      shadowColor: PAL.orangeShadow,
+      eyeColor: '#2a1000',
+      nosColor: '#ff8899',
+      facing: player.facing,
+      state: player.state,
+      frame: Math.floor(t * 8) % 4,
+      scale: 1,
+    });
+
+    // Equipped tool icon above head
+    const equipped = State.hotbar[State.hotbarSelected];
+    if (equipped && ITEMS[equipped]) {
+      const item = ITEMS[equipped];
+      ctx.font = '8px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.icon, px, py - 22 + bounceY);
+      ctx.textAlign = 'left';
+    }
+  },
+};
+
+// ===== WORLD RENDERER =====
+const World = {
+  // Runtime crop state
+  cropMap: {}, // key "x,y" -> crop data
+
+  initCrops() {
+    // Load from state
+    State.crops.forEach(c => {
+      World.cropMap[`${c.x},${c.y}`] = c;
+    });
+  },
+
+  getTile(tx, ty) {
+    if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return 4;
+    return BASE_MAP[ty][tx];
+  },
+
+  isWalkable(worldX, worldY) {
+    const tx = Math.floor(worldX / TILE);
+    const ty = Math.floor(worldY / TILE);
+    const tile = World.getTile(tx, ty);
+    return TILE_WALK[tile] !== false;
+  },
+
+  drawTile(ctx, tile, px, py, frame) {
+    const col = TILE_COLORS[tile] || '#669933';
+    ctx.fillStyle = col;
+    ctx.fillRect(px, py, TILE, TILE);
+
+    // Add detail patterns
+    if (tile === 0) { // grass - add highlights
+      ctx.fillStyle = '#99dd55';
+      ctx.fillRect(px+2, py+2, 3, 2);
+      ctx.fillRect(px+8, py+6, 2, 3);
+    } else if (tile === 4) { // deep grass
+      ctx.fillStyle = '#55881f';
+      ctx.fillRect(px+4, py+2, 2, 4);
+      ctx.fillRect(px+10,py+7, 2, 3);
+      ctx.fillRect(px+18,py+4, 2, 4);
+      ctx.fillRect(px+24,py+10,2, 3);
+    } else if (tile === 2) { // water - animate
+      ctx.fillStyle = '#7aaae8';
+      const woff = Math.floor(frame / 20) % 2;
+      ctx.fillRect(px+2+woff*8, py+4, 8, 2);
+      ctx.fillRect(px+8+woff*4, py+10,6, 2);
+    } else if (tile === 3) { // path - pebble detail
+      ctx.fillStyle = '#c0a060';
+      ctx.fillRect(px+3, py+5, 4, 3);
+      ctx.fillRect(px+14,py+2, 3, 4);
+      ctx.fillRect(px+22,py+8, 5, 3);
+    } else if (tile === 6) { // farmland - rows
+      ctx.fillStyle = '#7a4020';
+      for (let i = 0; i < TILE; i += 6) ctx.fillRect(px, py+i, TILE, 1);
+    } else if (tile === 7) { // farmland wet
+      ctx.fillStyle = '#4a5028';
+      for (let i = 0; i < TILE; i += 6) ctx.fillRect(px, py+i, TILE, 1);
+    } else if (tile === 9) { // wood floor
+      ctx.fillStyle = '#b07040';
+      for (let i = 0; i < TILE; i += 8) ctx.fillRect(px, py+i, TILE, 1);
+    }
+  },
+
+  drawProp(ctx, prop, px, py) {
+    if (prop.type === 'tree') {
+      // Trunk
+      ctx.fillStyle = '#7a4820';
+      ctx.fillRect(px+12, py+14, 8, 18);
+      ctx.fillStyle = '#5a3010';
+      ctx.fillRect(px+14, py+14, 3, 18);
+      // Canopy layers
+      ctx.fillStyle = '#669933';
+      ctx.fillRect(px+3, py, 26, 22);
+      ctx.fillStyle = '#88bb44';
+      ctx.fillRect(px+6, py-5, 20, 16);
+      ctx.fillStyle = '#aad060';
+      ctx.fillRect(px+9, py-10, 14, 12);
+      // Highlight
+      ctx.fillStyle = '#ccee88';
+      ctx.fillRect(px+6, py-3, 5, 4);
+    } else if (prop.type === 'flower') {
+      ctx.fillStyle = prop.color || '#ffaacc';
+      ctx.fillRect(px+12, py+12, 8, 8);
+      ctx.fillRect(px+8,  py+8,  16, 16);
+      ctx.fillStyle = '#ffff88';
+      ctx.fillRect(px+14, py+13, 4, 4);
+      ctx.fillStyle = '#559922';
+      ctx.fillRect(px+15, py+20, 2, 10);
+    } else if (prop.type === 'rock') {
+      ctx.fillStyle = '#888880';
+      ctx.fillRect(px+4, py+8, 24, 18);
+      ctx.fillRect(px+8, py+4, 16, 22);
+      ctx.fillStyle = '#aaaaaa';
+      ctx.fillRect(px+8, py+6, 8, 6);
+      ctx.fillStyle = '#666668';
+      ctx.fillRect(px+18,py+10,8, 8);
+    } else if (prop.type === 'well') {
+      ctx.fillStyle = '#888880';
+      ctx.fillRect(px+8, py+14, 16, 16);
+      ctx.fillStyle = '#5588cc';
+      ctx.fillRect(px+10,py+16, 12, 12);
+      ctx.fillStyle = '#8a5830';
+      ctx.fillRect(px+6, py+6, 4, 12); ctx.fillRect(px+22,py+6, 4, 12);
+      ctx.fillStyle = '#aa6633';
+      ctx.fillRect(px+4, py+4, 24, 6);
+      ctx.fillStyle = '#cc8844';
+      ctx.fillRect(px+4, py+4, 24, 2);
+    } else if (prop.type === 'lamp') {
+      ctx.fillStyle = '#8a6040';
+      ctx.fillRect(px+14, py+14, 4, 18);
+      ctx.fillStyle = '#ffee88';
+      ctx.fillRect(px+8,  py+4,  16, 14);
+      // Glow
+      const ga = 0.15 + Math.sin(Date.now()/600)*0.05;
+      ctx.fillStyle = `rgba(255,220,100,${ga})`;
+      ctx.fillRect(px, py, 32, 28);
+      ctx.fillStyle = '#ffcc44';
+      ctx.fillRect(px+10, py+6, 12, 10);
+      ctx.fillStyle = '#fff0a0';
+      ctx.fillRect(px+12, py+8, 8, 6);
+    }
+  },
+
+  drawBuilding(ctx, building, px, py) {
+    const bw = building.w * TILE;
+    const bh = building.h * TILE;
+
+    // Wall
+    ctx.fillStyle = '#e8d0b0';
+    ctx.fillRect(px, py + TILE, bw, bh - TILE);
+    // Wall detail
+    ctx.fillStyle = '#d0b890';
+    for (let y = 0; y < bh - TILE; y += 8) {
+      for (let x = (Math.floor(y/8)%2===0)?0:8; x < bw; x += 16) {
+        ctx.fillRect(px+x, py+TILE+y, 15, 7);
+      }
+    }
+
+    // Roof
+    const roofColors = {
+      cafe:   '#cc6644', shop: '#5588cc', wizard:'#442288',
+      doctor: '#cc4466', house:'#cc6644',
+    };
+    ctx.fillStyle = roofColors[building.type] || '#cc6644';
+    ctx.beginPath();
+    ctx.moveTo(px - 4,       py + TILE);
+    ctx.lineTo(px + bw/2,    py);
+    ctx.lineTo(px + bw + 4,  py + TILE);
+    ctx.closePath();
+    ctx.fill();
+    // Roof shingles
+    ctx.fillStyle = (roofColors[building.type] || '#cc6644') + 'aa';
+    for (let i = 1; i < 5; i++) {
+      ctx.fillRect(px + i*4, py + i*4, bw - i*8, 3);
+    }
+
+    // Windows
+    ctx.fillStyle = '#88bbff';
+    ctx.fillRect(px+8,       py+TILE+8, 12, 10);
+    ctx.fillRect(px+bw-20,   py+TILE+8, 12, 10);
+    // Window frame
+    ctx.strokeStyle = '#8a5830';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px+8,     py+TILE+8, 12, 10);
+    ctx.strokeRect(px+bw-20, py+TILE+8, 12, 10);
+    // Window cross
+    ctx.fillStyle = '#6a9aee';
+    ctx.fillRect(px+14,      py+TILE+8, 1, 10);
+    ctx.fillRect(px+8,       py+TILE+13, 12, 1);
+    ctx.fillRect(px+bw-14,   py+TILE+8, 1, 10);
+    ctx.fillRect(px+bw-20,   py+TILE+13, 12, 1);
+
+    // Door
+    ctx.fillStyle = '#8a5030';
+    ctx.fillRect(px+bw/2-6,  py+TILE*2+4, 12, 16);
+    ctx.fillStyle = '#6a3810';
+    ctx.fillRect(px+bw/2+2,  py+TILE*2+10, 2, 2);
+
+    // Sign
+    ctx.fillStyle = '#c8a060';
+    ctx.fillRect(px+bw/4, py+TILE+4, bw/2, 12);
+    ctx.fillStyle = '#442200';
+    ctx.font = '5px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(building.name.substring(0,12), px + bw/2, py + TILE + 13);
+    ctx.textAlign = 'left';
+  },
+
+  drawCrop(ctx, crop, px, py) {
+    const stages = ['🌱','🪴','🌿','🍅']; // growth stages
+    const stageIdx = Math.min(crop.stage, 3);
+    const icons = {
+      tomato: ['⬛','🌱','🪴','🍅'],
+      corn:   ['⬛','🌱','🌿','🌽'],
+      carrot: ['⬛','🌱','🌱','🥕'],
+    };
+    const cropIcons = icons[crop.type] || icons.tomato;
+    const icon = cropIcons[stageIdx];
+
+    // Soil
+    ctx.fillStyle = crop.watered ? '#5a7040' : '#8a5030';
+    ctx.fillRect(px+4, py+20, 24, 12);
+
+    if (stageIdx > 0) {
+      // Stem
+      ctx.fillStyle = '#559922';
+      ctx.fillRect(px+14, py+10, 3, 12);
+      if (stageIdx > 1) {
+        ctx.fillRect(px+8, py+14, 6, 2);
+        ctx.fillRect(px+17,py+12, 6, 2);
+      }
+      if (stageIdx >= 3) {
+        // Fruit/veg
+        const fColors = {tomato:'#ee4422', corn:'#ffee44', carrot:'#ff8822'};
+        ctx.fillStyle = fColors[crop.type] || '#ee4422';
+        ctx.fillRect(px+10, py+4, 11, 11);
+        ctx.fillStyle = '#ff6644';
+        ctx.fillRect(px+11, py+5, 4, 4);
+        // Ready sparkle
+        if (Math.floor(Date.now()/400)%2===0) {
+          ctx.fillStyle = '#ffee44';
+          ctx.fillRect(px+2,  py+2,  3, 3);
+          ctx.fillRect(px+26, py+6,  3, 3);
+          ctx.fillRect(px+20, py+0,  2, 2);
+        }
+      }
+    }
+
+    if (crop.watered && stageIdx < 3) {
+      // Water drops indicator
+      ctx.fillStyle = '#88aaff';
+      ctx.fillRect(px+2, py+16, 2, 4);
+      ctx.fillRect(px+6, py+14, 2, 4);
+    }
+  },
+
+  // Fishing spot highlight
+  drawFishingSpot(ctx, px, py) {
+    const t = Date.now() / 400;
+    const r = 4 + Math.sin(t) * 2;
+    ctx.strokeStyle = '#88bbff';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(px + 16, py + 16, r, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(100,150,255,0.2)';
+    ctx.fill();
+  },
+};
+
+// ===== PARTICLE SYSTEM =====
+const Particles = {
+  add(type, x, y, opts={}) {
+    const base = {x, y, life:1, maxLife:1, vx:0, vy:0, type};
+    let p;
+    switch(type) {
+      case 'heart':
+        p = {...base, maxLife:60, vx:(Math.random()-0.5)*0.8, vy:-0.8-Math.random()*0.5,
+          color:['#ff6688','#ff99aa','#ffccdd'][Math.floor(Math.random()*3)]};
+        break;
+      case 'sparkle':
+        p = {...base, maxLife:40, vx:(Math.random()-0.5)*2, vy:-1-Math.random(),
+          color:'#ffee44', r:2+Math.random()*2};
+        break;
+      case 'leaf':
+        p = {...base, maxLife:120, vx:(Math.random()-0.5)*1.5, vy:0.5+Math.random(),
+          rot:Math.random()*Math.PI*2, rotV:(Math.random()-0.5)*0.1,
+          color:opts.color||'#88cc44'};
+        break;
+      case 'dust':
+        p = {...base, maxLife:20, vx:(Math.random()-0.5)*1.5, vy:(Math.random()-0.5)*0.5,
+          r:2+Math.random()*4, color:'#c8a868'};
+        break;
+      case 'splash':
+        p = {...base, maxLife:30, vx:(Math.random()-0.5)*2, vy:-1.5-Math.random(),
+          color:'#88aaff'};
+        break;
+      case 'xp':
+        p = {...base, maxLife:60, vy:-0.5, color:'#88cc44', text:'+'+opts.amount};
+        break;
+      case 'gold':
+        p = {...base, maxLife:60, vy:-0.5, color:'#ffcc44', text:'+'+opts.amount+'🐾'};
+        break;
+      case 'zzz':
+        p = {...base, maxLife:80, vx:-0.2, vy:-0.6, color:'#aaccff',
+          size:6+Math.floor(Math.random()*3)*4};
+        break;
+      default: p = base;
+    }
+    p.life = p.maxLife;
+    State.particles.push(p);
+  },
+
+  update(dt) {
+    State.particles = State.particles.filter(p => {
+      p.life -= 1;
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.type === 'leaf' && p.rotV) { p.rot += p.rotV; p.vx += Math.sin(p.rot*0.5)*0.05; }
+      return p.life > 0;
+    });
+  },
+
+  draw(ctx, camX, camY) {
+    State.particles.forEach(p => {
+      const alpha = p.life / p.maxLife;
+      const sx = p.x - camX;
+      const sy = p.y - camY;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      if (p.type === 'heart') {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(sx-3, sy-3, 6, 6);
+      } else if (p.type === 'sparkle') {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(sx-(p.r||2), sy-(p.r||2), (p.r||2)*2, (p.r||2)*2);
+      } else if (p.type === 'leaf') {
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-3, -2, 7, 4);
+        ctx.restore();
+      } else if (p.type === 'dust') {
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.ellipse(sx, sy, p.r, p.r*0.5, 0, 0, Math.PI*2); ctx.fill();
+      } else if (p.type === 'splash') {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(sx-1, sy-1, 3, 3);
+      } else if (p.type === 'xp' || p.type === 'gold') {
+        ctx.fillStyle = p.color;
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(p.text, sx, sy);
+      } else if (p.type === 'zzz') {
+        ctx.fillStyle = p.color;
+        ctx.font = `bold ${p.size}px monospace`;
+        ctx.fillText('Z', sx, sy);
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    });
+  },
+};
+
+// ===== WEATHER SYSTEM =====
+const Weather = {
+  drops: [],
+  snowflakes: [],
+
+  init() {
+    for (let i = 0; i < 40; i++) {
+      Weather.drops.push({x:Math.random()*CANVAS_W, y:Math.random()*CANVAS_H,
+        vy:4+Math.random()*3, vx:-0.5});
+    }
+    for (let i = 0; i < 25; i++) {
+      Weather.snowflakes.push({x:Math.random()*CANVAS_W, y:Math.random()*CANVAS_H,
+        vy:0.6+Math.random()*0.8, vx:Math.sin(i)*0.3, r:1+Math.random()*2});
+    }
+  },
+
+  update() {
+    const w = State.weatherType;
+    if (w === 'rain' || w === 'storm') {
+      Weather.drops.forEach(d => {
+        d.x += d.vx * 2; d.y += d.vy;
+        if (d.y > CANVAS_H) { d.y = -10; d.x = Math.random()*CANVAS_W; }
+      });
+    }
+    if (w === 'snow') {
+      Weather.snowflakes.forEach(f => {
+        f.x += f.vx + Math.sin(Date.now()/1000 + f.y/20)*0.3;
+        f.y += f.vy;
+        if (f.y > CANVAS_H) { f.y = -5; f.x = Math.random()*CANVAS_W; }
+      });
+    }
+  },
+
+  draw(ctx) {
+    const w = State.weatherType;
+    if (w === 'rain' || w === 'storm') {
+      ctx.strokeStyle = 'rgba(150,180,220,0.5)';
+      ctx.lineWidth = 1;
+      Weather.drops.forEach(d => {
+        ctx.beginPath(); ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x + d.vx*4, d.y + d.vy*2);
+        ctx.stroke();
+      });
+    }
+    if (w === 'snow') {
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      Weather.snowflakes.forEach(f => {
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); ctx.fill();
+      });
+    }
+    if (w === 'fog') {
+      ctx.fillStyle = 'rgba(180,190,180,0.2)';
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    }
+    // Overlay tint by weather
+    const tints = {
+      rain:'rgba(60,80,100,0.1)', storm:'rgba(20,30,50,0.2)',
+      snow:'rgba(220,230,240,0.1)', fog:'rgba(180,190,180,0.15)',
+    };
+    if (tints[w]) { ctx.fillStyle = tints[w]; ctx.fillRect(0,0,CANVAS_W,CANVAS_H); }
+  },
+};
+
+// ===== DAY/NIGHT CYCLE =====
+const DayNight = {
+  getLightConfig() {
+    const h = State.hour + State.minute/60;
+    // Returns {skyColor, ambientAlpha, ambientColor, sunX, sunY}
+    if (h >= 5 && h < 7) {       // Dawn
+      return {amb:'rgba(255,160,60,0.15)',  sky:'#e8b060'};
+    } else if (h >= 7 && h < 11) { // Morning
+      return {amb:'rgba(255,240,200,0.05)', sky:'#b8e0ff'};
+    } else if (h >= 11 && h < 15) { // Noon
+      return {amb:'rgba(255,255,220,0.05)', sky:'#88ccff'};
+    } else if (h >= 15 && h < 18) { // Afternoon
+      return {amb:'rgba(255,200,100,0.1)',  sky:'#aaddff'};
+    } else if (h >= 18 && h < 20) { // Evening (golden hour)
+      return {amb:'rgba(255,120,20,0.2)',   sky:'#ff8844'};
+    } else if (h >= 20 && h < 22) { // Dusk
+      return {amb:'rgba(40,20,80,0.3)',     sky:'#443366'};
+    } else {                        // Night
+      return {amb:'rgba(10,10,40,0.5)',     sky:'#0a0a1a'};
+    }
+  },
+
+  drawSkyBg(ctx) {
+    const cfg = DayNight.getLightConfig();
+    ctx.fillStyle = cfg.sky;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  },
+
+  drawOverlay(ctx) {
+    const cfg = DayNight.getLightConfig();
+    ctx.fillStyle = cfg.amb;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  },
+
+  drawSun(ctx) {
+    const h = State.hour + State.minute/60;
+    if (h < 6 || h > 20) {
+      // Moon
+      const moonX = CANVAS_W - 40 - (h > 20 ? (h-20)*8 : (h+4)*8);
+      ctx.fillStyle = '#e0e8ff';
+      ctx.beginPath(); ctx.arc(moonX % CANVAS_W, 20, 10, 0, Math.PI*2); ctx.fill();
+    } else {
+      // Sun arc (rises east, sets west)
+      const progress = (h - 6) / 14;
+      const sunX = CANVAS_W * (0.1 + progress * 0.8);
+      const sunY = 30 - Math.sin(progress * Math.PI) * 20;
+      ctx.fillStyle = h < 18 ? '#ffee44' : '#ff8822';
+      ctx.beginPath(); ctx.arc(sunX, sunY, h < 8 || h > 17 ? 8 : 10, 0, Math.PI*2); ctx.fill();
+      if (h < 8 || h > 16) { // Glow when low
+        ctx.fillStyle = (h < 8 ? '#ffee44' : '#ff8844') + '44';
+        ctx.beginPath(); ctx.arc(sunX, sunY, 18, 0, Math.PI*2); ctx.fill();
+      }
+    }
+  },
+};
+
+// ===== NPC SYSTEM =====
+const NPCSystem = {
+  npcs: [],
+
+  init() {
+    NPCSystem.npcs = NPC_DEFS.map(def => ({
+      def,
+      x: def.x, y: def.y,
+      targetX: def.x, targetY: def.y,
+      state: 'idle',
+      facing: 'down',
+      moving: false,
+      timer: 0,
+      wanderTimer: 0,
+      showName: false,
+    }));
+    // Init relationships
+    NPC_DEFS.forEach(def => {
+      if (!State.relationships[def.id]) {
+        State.relationships[def.id] = {level:0, points:0};
+      }
+    });
+  },
+
+  update(dt) {
+    const h = State.hour;
+    NPCSystem.npcs.forEach(npc => {
+      // Update schedule
+      const schedule = npc.def.schedule;
+      const currentSched = schedule.reduce((found, s) => {
+        return (s.hour <= h) ? s : found;
+      }, schedule[0]);
+
+      if (currentSched.action === 'sleep') {
+        npc.state = 'sleep';
+        npc.moving = false;
+        return;
+      }
+
+      if (currentSched.action === 'work') {
+        const tp = currentSched.pos;
+        npc.targetX = tp.x * TILE + TILE/2;
+        npc.targetY = tp.y * TILE + TILE/2;
+      } else if (currentSched.action === 'wander') {
+        npc.wanderTimer -= dt;
+        if (npc.wanderTimer <= 0) {
+          const area = currentSched.area;
+          npc.targetX = (area.x + Math.random()*area.w) * TILE;
+          npc.targetY = (area.y + Math.random()*area.h) * TILE;
+          npc.wanderTimer = 2 + Math.random() * 3;
+        }
+      }
+
+      // Move towards target
+      const dx = npc.targetX - npc.x;
+      const dy = npc.targetY - npc.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+
+      if (dist > 4) {
+        const spd = 30 * dt;
+        npc.x += (dx/dist)*spd;
+        npc.y += (dy/dist)*spd;
+        npc.state = 'walk';
+        npc.moving = true;
+        npc.facing = Math.abs(dx) > Math.abs(dy)
+          ? (dx > 0 ? 'right' : 'left')
+          : (dy > 0 ? 'down' : 'up');
+      } else {
+        npc.state = 'idle';
+        npc.moving = false;
+      }
+
+      // Nearby player: show name
+      const pdx = State.player.x - npc.x;
+      const pdy = State.player.y - npc.y;
+      npc.showName = Math.sqrt(pdx*pdx + pdy*pdy) < TILE * 3;
+    });
+  },
+
+  getNearbyNPC(px, py, range) {
+    return NPCSystem.npcs.find(npc => {
+      const dx = px - npc.x, dy = py - npc.y;
+      return Math.sqrt(dx*dx + dy*dy) < range;
+    });
+  },
+};
+
+// ===== DIALOGUE SYSTEM =====
+const Dialogue = {
+  active: false,
+  lines: [],
+  lineIndex: 0,
+  displayed: '',
+  typeTimer: 0,
+  charIndex: 0,
+  currentNPC: null,
+  onDone: null,
+
+  start(npc, lines, onDone) {
+    Dialogue.active = true;
+    Dialogue.lines = lines;
+    Dialogue.lineIndex = 0;
+    Dialogue.displayed = '';
+    Dialogue.charIndex = 0;
+    Dialogue.currentNPC = npc;
+    Dialogue.onDone = onDone || null;
+
+    const el = document.getElementById('dialogue-overlay');
+    const nameEl = document.getElementById('dialogue-name');
+    el.style.display = 'block';
+    nameEl.textContent = npc ? `💬 ${npc.def.name.toUpperCase()} — ${npc.def.job}` : '💬 NARRATOR';
+    Dialogue.typeCurrentLine();
+  },
+
+  typeCurrentLine() {
+    const textEl = document.getElementById('dialogue-text');
+    textEl.textContent = '';
+    Dialogue.displayed = '';
+    Dialogue.charIndex = 0;
+    clearInterval(Dialogue._typeInterval);
+    const line = Dialogue.lines[Dialogue.lineIndex];
+    Dialogue._typeInterval = setInterval(() => {
+      if (Dialogue.charIndex < line.length) {
+        Dialogue.displayed += line[Dialogue.charIndex++];
+        textEl.textContent = Dialogue.displayed;
+      } else {
+        clearInterval(Dialogue._typeInterval);
+      }
+    }, 35);
+  },
+
+  advance() {
+    if (!Dialogue.active) return;
+    if (Dialogue.charIndex < Dialogue.lines[Dialogue.lineIndex].length) {
+      // Skip typing
+      clearInterval(Dialogue._typeInterval);
+      Dialogue.displayed = Dialogue.lines[Dialogue.lineIndex];
+      document.getElementById('dialogue-text').textContent = Dialogue.displayed;
+      Dialogue.charIndex = Dialogue.displayed.length;
+      return;
+    }
+    Dialogue.lineIndex++;
+    if (Dialogue.lineIndex < Dialogue.lines.length) {
+      Dialogue.typeCurrentLine();
+    } else {
+      Dialogue.close();
+    }
+  },
+
+  close() {
+    Dialogue.active = false;
+    clearInterval(Dialogue._typeInterval);
+    document.getElementById('dialogue-overlay').style.display = 'none';
+    if (Dialogue.onDone) Dialogue.onDone();
+  },
+
+  getDialogueLines(npc) {
+    const rel = State.relationships[npc.def.id];
+    const h = State.hour;
+    const w = State.weatherType;
+
+    // Pick appropriate dialogue set
+    if (rel && rel.level >= 5 && npc.def.dialogues.friend5) {
+      return npc.def.dialogues.friend5;
+    }
+    if (w === 'rain' && npc.def.dialogues.rain) return npc.def.dialogues.rain;
+    if (h >= 5 && h < 9 && npc.def.dialogues.morning) return npc.def.dialogues.morning;
+    if ((h >= 20 || h < 5) && npc.def.dialogues.night) return npc.def.dialogues.night;
+    return npc.def.dialogues.default;
+  },
+};
+
+// ===== FARMING SYSTEM =====
+const Farming = {
+  init() {
+    World.initCrops();
+  },
+
+  hoe(tx, ty) {
+    const tile = World.getTile(tx, ty);
+    if (tile !== 0 && tile !== 4) return false; // Only on grass
+
+    BASE_MAP[ty][tx] = 6; // farmland
+    Particles.add('dust', tx*TILE+16, ty*TILE+16);
+    UI.notify('⛏ 토지를 갈았다! Đất đã được cuốc!');
+    Quests.progress('hoe', 1);
+    return true;
+  },
+
+  water(tx, ty) {
+    const tile = World.getTile(tx, ty);
+    if (tile !== 6 && tile !== 7) return false; // Only on farmland
+    BASE_MAP[ty][tx] = 7; // farmland_wet
+
+    const key = `${tx},${ty}`;
+    if (World.cropMap[key]) {
+      World.cropMap[key].watered = true;
+    }
+    for (let i = 0; i < 3; i++) {
+      Particles.add('splash', tx*TILE + 8 + i*6, ty*TILE + 16);
+    }
+    UI.notify('💧 Tưới nước xong!');
+    return true;
+  },
+
+  plant(tx, ty, seedId) {
+    const tile = World.getTile(tx, ty);
+    if (tile !== 6 && tile !== 7) return false;
+    const key = `${tx},${ty}`;
+    if (World.cropMap[key]) return false; // Already planted
+
+    const seedDef = ITEMS[seedId];
+    if (!seedDef || seedDef.type !== 'seed') return false;
+
+    const crop = {
+      x: tx, y: ty,
+      type: seedDef.crop,
+      stage: 0, // 0=seed, 1=sprout, 2=growing, 3=ready
+      timer: 0,
+      growTime: seedDef.days * 20 * 60, // in game minutes
+      watered: tile === 7,
+    };
+    World.cropMap[key] = crop;
+    State.crops.push(crop);
+    Particles.add('sparkle', tx*TILE+16, ty*TILE+8);
+    UI.notify(`🌱 Đã trồng ${seedDef.name}!`);
+    Quests.progress('plant', 1);
+    return true;
+  },
+
+  harvest(tx, ty) {
+    const key = `${tx},${ty}`;
+    const crop = World.cropMap[key];
+    if (!crop || crop.stage < 3) return false;
+
+    const cropDef = ITEMS[crop.type];
+    Inventory.addItem(crop.type, 1);
+    delete World.cropMap[key];
+    State.crops = State.crops.filter(c => c !== crop);
+    BASE_MAP[ty][tx] = 6; // back to farmland
+
+    for (let i = 0; i < 5; i++) Particles.add('sparkle', tx*TILE+Math.random()*32, ty*TILE+Math.random()*32);
+    Particles.add('gold', tx*TILE+16, ty*TILE, {amount:cropDef ? cropDef.price : 50});
+    UI.notify(`✨ Thu hoạch ${cropDef?.name || crop.type}!`);
+    Quests.progress('harvest', 1);
+    Player.gainXP(15);
+    return true;
+  },
+
+  updateGrowth(gameMinutes) {
+    // Called each game tick
+    Object.values(World.cropMap).forEach(crop => {
+      if (crop.stage >= 3) return;
+      if (!crop.watered) return; // Only grow if watered
+      crop.timer += gameMinutes;
+      const stageTime = crop.growTime / 3;
+      crop.stage = Math.min(3, Math.floor(crop.timer / stageTime));
+    });
+    // Reset watered at new day
+    // (handled in time update)
+  },
+};
+
+// ===== FISHING SYSTEM =====
+const Fishing = {
+  active: false,
+  phase: 'casting', // casting|waiting|biting|reeling|done
+  progress: 0,
+  biteTimer: 0,
+  reel: 50,
+  targetReel: 50,
+  bobX: 0, bobY: 0,
+
+  start(px, py) {
+    Fishing.active = true;
+    Fishing.phase = 'waiting';
+    Fishing.progress = 0;
+    Fishing.biteTimer = 3 + Math.random() * 5;
+    Fishing.reel = 50;
+    Fishing.targetReel = 50;
+    Fishing.bobX = px + (State.player.facing === 'right' ? 2 : -2) * TILE;
+    Fishing.bobY = py;
+    UI.notify('🎣 Đang chờ cá... Nhấn E khi cá cắn!');
+  },
+
+  update(dt) {
+    if (!Fishing.active) return;
+    if (Fishing.phase === 'waiting') {
+      Fishing.biteTimer -= dt;
+      if (Fishing.biteTimer <= 0) {
+        Fishing.phase = 'biting';
+        UI.notify('🐟 CÁ CẮN! Nhấn E nhanh!');
+        Fishing.biteWindow = 2.5;
+      }
+    } else if (Fishing.phase === 'biting') {
+      Fishing.biteWindow -= dt;
+      Fishing.targetReel += (Math.random() - 0.5) * 3;
+      Fishing.targetReel = Math.max(10, Math.min(90, Fishing.targetReel));
+      Fishing.reel += (Fishing.targetReel - Fishing.reel) * 0.1;
+      if (Fishing.biteWindow <= 0) {
+        Fishing.active = false;
+        UI.notify('💔 Cá thoát mất rồi...');
+      }
+    }
+  },
+
+  reel_in() {
+    if (Fishing.phase !== 'biting') return;
+    Fishing.phase = 'done';
+    Fishing.active = false;
+
+    // Determine catch
+    const rand = Math.random();
+    let fishId;
+    const rel = State.relationships['gill'];
+    const bonus = rel ? rel.level * 0.02 : 0;
+
+    if (rand + bonus > 0.95) fishId = 'octopus';
+    else if (rand + bonus > 0.7) fishId = 'salmon';
+    else fishId = 'bass';
+
+    const fish = ITEMS[fishId];
+    Inventory.addItem(fishId, 1);
+    for(let i=0;i<6;i++) Particles.add('splash', Fishing.bobX+Math.random()*20, Fishing.bobY);
+    Particles.add('sparkle', Fishing.bobX, Fishing.bobY - 20);
+    UI.notify(`🐟 Câu được ${fish.name}! (+${fish.price}🐾)`);
+    Player.gainXP(20);
+    Quests.progress('fish', 1);
+  },
+
+  drawBar(ctx) {
+    if (!Fishing.active) return;
+    const bx = CANVAS_W/2 - 50, by = CANVAS_H - 60;
+    // Bar bg
+    ctx.fillStyle = '#1a0e2e';
+    ctx.fillRect(bx-2, by-2, 104, 18);
+    ctx.fillStyle = '#888';
+    ctx.fillRect(bx, by, 100, 14);
+    // Fish position
+    ctx.fillStyle = '#ee4422';
+    ctx.fillRect(bx + Fishing.reel - 4, by, 8, 14);
+    // Target zone
+    ctx.fillStyle = '#44cc44';
+    ctx.fillRect(bx + 35, by, 30, 14);
+    ctx.fillStyle = '#ffcc66';
+    ctx.font = '6px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(Fishing.phase === 'waiting' ? 'WAITING...' : 'PRESS E!', CANVAS_W/2, by-4);
+    ctx.textAlign = 'left';
+    // Bob animation on water
+    const t = Date.now() / 200;
+    ctx.fillStyle = '#ffcc44';
+    ctx.fillRect(Fishing.bobX - State.camera.x - 2, Fishing.bobY - State.camera.y + Math.sin(t)*2 - 2, 4, 4);
+  },
+};
+
+// ===== INVENTORY SYSTEM =====
+const Inventory = {
+  MAX_SLOTS: 24,
+
+  addItem(id, count=1) {
+    const existing = State.inventory.find(s => s.id === id);
+    if (existing) {
+      existing.count += count;
+    } else {
+      if (State.inventory.length >= Inventory.MAX_SLOTS) {
+        UI.notify('❌ Túi đồ đầy rồi!');
+        return false;
+      }
+      State.inventory.push({id, count});
+    }
+    UI.refreshInventory();
+    UI.refreshHotbar();
+    return true;
+  },
+
+  removeItem(id, count=1) {
+    const idx = State.inventory.findIndex(s => s.id === id);
+    if (idx === -1) return false;
+    State.inventory[idx].count -= count;
+    if (State.inventory[idx].count <= 0) State.inventory.splice(idx, 1);
+    UI.refreshInventory();
+    UI.refreshHotbar();
+    return true;
+  },
+
+  hasItem(id, count=1) {
+    const slot = State.inventory.find(s => s.id === id);
+    return slot && slot.count >= count;
+  },
+
+  useItem(id) {
+    const def = ITEMS[id];
+    if (!def) return;
+    if (def.type === 'food') {
+      if (def.heal) {
+        State.player.hp = Math.min(State.player.maxHp, State.player.hp + def.heal);
+        Particles.add('heart', State.player.x - State.camera.x, State.player.y - State.camera.y - 20);
+        UI.notify(`❤ HP +${def.heal}`);
+      }
+      if (def.stamina) {
+        State.player.stamina = Math.min(State.player.maxStamina, State.player.stamina + def.stamina);
+        UI.notify(`💧 Stamina +${def.stamina}`);
+      }
+      Inventory.removeItem(id);
+    }
+  },
+
+  giveGift(npcId, itemId) {
+    const def = ITEMS[itemId];
+    if (!def || def.type !== 'gift') return;
+    const rel = State.relationships[npcId];
+    if (rel) {
+      rel.points += def.friendship || 10;
+      const newLevel = Math.floor(rel.points / 100);
+      if (newLevel > rel.level) {
+        rel.level = newLevel;
+        Particles.add('heart', State.player.x - State.camera.x, State.player.y - State.camera.y - 30);
+        Particles.add('sparkle', State.player.x - State.camera.x, State.player.y - State.camera.y - 40);
+        UI.notify(`💕 Friendship với ${NPC_DEFS.find(d=>d.id===npcId)?.name} lên cấp ${rel.level}!`);
+      }
+    }
+    Inventory.removeItem(itemId);
+  },
+};
+
+// ===== QUEST SYSTEM =====
+const Quests = {
+  active: [],
+
+  init() {
+    // Start first quest
+    Quests.startQuest('first_steps');
+    Quests.startQuest('fishing_lesson');
+    Quests.startQuest('cozy_morning');
+  },
+
+  startQuest(id) {
+    const def = QUEST_DEFS.find(q => q.id === id);
+    if (!def) return;
+    if (Quests.active.find(q => q.id === id)) return; // Already active
+    // Deep clone
+    Quests.active.push(JSON.parse(JSON.stringify(def)));
+    UI.refreshQuests();
+  },
+
+  progress(type, count=1) {
+    Quests.active.forEach(quest => {
+      quest.steps.forEach(step => {
+        if (!step.done && step.type === type) {
+          if (step.count !== undefined) {
+            step.progress = (step.progress || 0) + count;
+            if (step.progress >= step.count) step.done = true;
+          } else {
+            step.done = true;
+          }
+        }
+      });
+      // Check completion
+      if (!quest.completed && quest.steps.every(s => s.done)) {
+        quest.completed = true;
+        Quests.complete(quest);
+      }
+    });
+    UI.refreshQuests();
+  },
+
+  progressTalk(npcId) {
+    Quests.active.forEach(quest => {
+      quest.steps.forEach(step => {
+        if (!step.done && step.type === 'talk' && step.target === npcId) {
+          step.done = true;
+        }
+        if (!step.done && step.type === 'have_item' && Inventory.hasItem(step.item)) {
+          step.done = true;
+        }
+      });
+      if (!quest.completed && quest.steps.every(s => s.done)) {
+        quest.completed = true;
+        Quests.complete(quest);
+      }
+    });
+    UI.refreshQuests();
+  },
+
+  complete(quest) {
+    State.gold += quest.reward.gold || 0;
+    if (quest.reward.items) {
+      quest.reward.items.forEach(id => Inventory.addItem(id));
+    }
+    Player.gainXP(quest.xp || 50);
+    UI.notify(`🏆 Quest hoàn thành: "${quest.title}"! +${quest.reward.gold}🐾`);
+    Particles.add('sparkle', CANVAS_W/2, CANVAS_H/2);
+    setTimeout(() => {
+      Quests.active = Quests.active.filter(q => q.id !== quest.id);
+      UI.refreshQuests();
+    }, 3000);
+  },
+};
+
+// ===== PLAYER SYSTEM =====
+const Player = {
+  init() {
+    // Give starting items
+    Inventory.addItem('watering_can');
+    Inventory.addItem('hoe');
+    Inventory.addItem('tomato_seed', 5);
+    Inventory.addItem('carrot_seed', 3);
+    Inventory.addItem('cat_cookie', 2);
+    // Set starting hotbar
+    State.hotbar[0] = 'hoe';
+    State.hotbar[1] = 'watering_can';
+    State.hotbar[2] = 'tomato_seed';
+    State.hotbar[3] = 'fishing_rod';
+    State.hotbar[4] = 'cat_cookie';
+    UI.refreshHotbar();
+  },
+
+  gainXP(amount) {
+    State.player.xp += amount;
+    Particles.add('xp', State.player.x - State.camera.x, State.player.y - State.camera.y - 30, {amount});
+    const xpForLevel = State.player.level * 100;
+    if (State.player.xp >= xpForLevel) {
+      State.player.xp -= xpForLevel;
+      State.player.level++;
+      State.player.maxHp += 10;
+      State.player.maxStamina += 10;
+      State.player.hp = State.player.maxHp;
+      State.player.stamina = State.player.maxStamina;
+      UI.notify(`⭐ LEVEL UP! Lv.${State.player.level}! HP+10, Stamina+10`);
+      for(let i=0;i<10;i++) Particles.add('sparkle', State.player.x - State.camera.x + Math.random()*40-20, State.player.y - State.camera.y + Math.random()*20-30);
+    }
+    UI.refreshStats();
+  },
+
+  update(dt) {
+    const p = State.player;
+    if (Dialogue.active || Fishing.active) {
+      p.vx = 0; p.vy = 0;
+      p.state = 'idle';
+      return;
+    }
+
+    const spd = p.speed * dt;
+    let moving = false;
+    let nx = p.x, ny = p.y;
+
+    const keys = State.keys;
+    const left  = keys['ArrowLeft']  || keys['a'] || keys['A'];
+    const right = keys['ArrowRight'] || keys['d'] || keys['D'];
+    const up    = keys['ArrowUp']    || keys['w'] || keys['W'];
+    const down  = keys['ArrowDown']  || keys['s'] || keys['S'];
+    const run   = keys['Shift'];
+
+    const moveSpd = run ? spd * 1.6 : spd;
+
+    if (left)  { nx -= moveSpd; p.facing = 'left';  moving = true; }
+    if (right) { nx += moveSpd; p.facing = 'right'; moving = true; }
+    if (up)    { ny -= moveSpd; p.facing = 'up';    moving = true; }
+    if (down)  { ny += moveSpd; p.facing = 'down';  moving = true; }
+
+    // Collision check with margin
+    const margin = 4;
+    if (World.isWalkable(nx + margin, p.y + margin) &&
+        World.isWalkable(nx + TILE - margin, p.y + margin) &&
+        World.isWalkable(nx + margin, p.y + TILE - margin) &&
+        World.isWalkable(nx + TILE - margin, p.y + TILE - margin)) {
+      p.x = Math.max(0, Math.min((MAP_W-1)*TILE, nx));
+    }
+    if (World.isWalkable(p.x + margin, ny + margin) &&
+        World.isWalkable(p.x + TILE - margin, ny + margin) &&
+        World.isWalkable(p.x + margin, ny + TILE - margin) &&
+        World.isWalkable(p.x + TILE - margin, ny + TILE - margin)) {
+      p.y = Math.max(0, Math.min((MAP_H-1)*TILE, ny));
+    }
+
+    // Dust particles when running
+    if (run && moving && Math.floor(State.frameCount / 4) % 2 === 0) {
+      Particles.add('dust', p.x + TILE/2 - State.camera.x, p.y + TILE - State.camera.y);
+    }
+
+    // Stamina drain
+    if (moving) {
+      p.stamina = Math.max(0, p.stamina - dt * (run ? 4 : 1));
+    } else {
+      p.stamina = Math.min(p.maxStamina, p.stamina + dt * 2);
+    }
+
+    // State
+    if (!moving) {
+      p.state = 'idle';
+    } else {
+      p.state = run && p.stamina > 0 ? 'run' : 'walk';
+    }
+
+    // Camera follow
+    State.camera.x = Math.floor(p.x + TILE/2 - CANVAS_W/2);
+    State.camera.y = Math.floor(p.y + TILE/2 - CANVAS_H/2);
+    State.camera.x = Math.max(0, Math.min(MAP_W*TILE - CANVAS_W, State.camera.x));
+    State.camera.y = Math.max(0, Math.min(MAP_H*TILE - CANVAS_H, State.camera.y));
+
+    UI.refreshStats();
+  },
+
+  interact() {
+    const p = State.player;
+    const px = p.x + TILE/2, py = p.y + TILE/2;
+
+    // Interact with fishing active
+    if (Fishing.active) {
+      Fishing.reel_in();
+      return;
+    }
+
+    // Check for nearby NPC
+    const npc = NPCSystem.getNearbyNPC(px, py, TILE * 2.5);
+    if (npc && npc.state !== 'sleep') {
+      const lines = Dialogue.getDialogueLines(npc);
+      Dialogue.start(npc, lines, () => {
+        // After dialogue: check if has shop
+        if (npc.def.shop && npc.def.shop.length > 0) {
+          UI.openShop(npc);
+        }
+        // Give friendship points
+        const rel = State.relationships[npc.def.id];
+        if (rel) {
+          rel.points += 2;
+          rel.level = Math.floor(rel.points / 100);
+        }
+        Quests.progressTalk(npc.def.id);
+      });
+      Particles.add('heart', npc.x - State.camera.x, npc.y - State.camera.y - 20);
+      return;
+    }
+
+    // Check tile interactions
+    const facing = p.facing;
+    const tx = Math.floor((px + (facing==='left'?-TILE:facing==='right'?TILE:0)) / TILE);
+    const ty = Math.floor((py + (facing==='up'?-TILE:facing==='down'?TILE:0)) / TILE);
+
+    const tile = World.getTile(tx, ty);
+    const equipped = State.hotbar[State.hotbarSelected];
+
+    if (tile === 2) { // Water - fishing
+      if (equipped === 'fishing_rod' || Inventory.hasItem('fishing_rod')) {
+        Fishing.start(p.x - State.camera.x, p.y - State.camera.y + TILE);
+        return;
+      }
+    }
+
+    if (equipped && ITEMS[equipped]) {
+      const item = ITEMS[equipped];
+      if (item.tool === 'hoe') {
+        Farming.hoe(tx, ty);
+      } else if (item.tool === 'water') {
+        Farming.water(tx, ty);
+      }
+    }
+
+    // Plant seed on farmland
+    if ((tile === 6 || tile === 7) && equipped && ITEMS[equipped]?.type === 'seed') {
+      Farming.plant(tx, ty, equipped);
+      return;
+    }
+
+    // Harvest ready crop
+    const key = `${tx},${ty}`;
+    const crop = World.cropMap[key];
+    if (crop && crop.stage >= 3) {
+      Farming.harvest(tx, ty);
+      return;
+    }
+  },
+};
+
+// ===== UI SYSTEM =====
+const UI = {
+  notifyTimer: null,
+
+  notify(msg) {
+    const el = document.getElementById('notification');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(UI.notifyTimer);
+    UI.notifyTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
+  },
+
+  refreshStats() {
+    const p = State.player;
+    document.getElementById('bar-hp').style.width = (p.hp/p.maxHp*100)+'%';
+    document.getElementById('bar-st').style.width = (p.stamina/p.maxStamina*100)+'%';
+    document.getElementById('bar-xp').style.width = (p.xp/(p.level*100)*100)+'%';
+    document.getElementById('hud-level').textContent = 'Lv.'+p.level;
+    document.getElementById('hud-gold').textContent = '💰 '+State.gold;
+
+    const seasons = ['🌸 Spring','☀ Summer','🍂 Autumn','❄ Winter'];
+    document.getElementById('hud-season').textContent = seasons[State.season];
+    document.getElementById('hud-day').textContent = State.day;
+    const hh = String(State.hour).padStart(2,'0');
+    const mm = String(Math.floor(State.minute)).padStart(2,'0');
+    document.getElementById('hud-time').textContent = `${hh}:${mm}`;
+  },
+
+  refreshInventory() {
+    const grid = document.getElementById('inventory-grid');
+    grid.innerHTML = '';
+    for (let i = 0; i < Inventory.MAX_SLOTS; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'inv-slot';
+      const item = State.inventory[i];
+      if (item && ITEMS[item.id]) {
+        const def = ITEMS[item.id];
+        slot.innerHTML = `<span>${def.icon}</span>${item.count > 1 ? `<span class="inv-count">${item.count}</span>` : ''}`;
+        slot.title = `${def.name}: ${def.desc}`;
+        slot.onclick = () => UI.onInventoryClick(item.id, i);
+      }
+      grid.appendChild(slot);
+    }
+  },
+
+  onInventoryClick(id, idx) {
+    const def = ITEMS[id];
+    if (!def) return;
+    document.getElementById('inv-item-desc').textContent = `${def.icon} ${def.name}: ${def.desc}`;
+    if (def.type === 'food') {
+      Inventory.useItem(id);
+    } else if (def.type === 'tool' || def.type === 'seed') {
+      // Put in first empty hotbar slot
+      for (let i = 0; i < 8; i++) {
+        if (!State.hotbar[i]) {
+          State.hotbar[i] = id;
+          UI.refreshHotbar();
+          UI.notify(`${def.icon} Đặt ${def.name} vào hotbar ${i+1}`);
+          return;
+        }
+      }
+    }
+  },
+
+  openInventory() {
+    UI.refreshInventory();
+    document.getElementById('inventory-panel').style.display = 'block';
+  },
+
+  closeInventory() {
+    document.getElementById('inventory-panel').style.display = 'none';
+  },
+
+  openShop(npc) {
+    const panel = document.getElementById('shop-panel');
+    const title = document.getElementById('shop-title');
+    const items = document.getElementById('shop-items');
+    title.textContent = `🐟 ${npc.def.name.toUpperCase()} — ${npc.def.job.toUpperCase()}`;
+    document.getElementById('shop-balance').textContent = State.gold;
+
+    items.innerHTML = '';
+    npc.def.shop.forEach(entry => {
+      const def = ITEMS[entry.id];
+      if (!def) return;
+      const el = document.createElement('div');
+      el.className = 'shop-item';
+      el.innerHTML = `<span class="shop-item-icon">${def.icon}</span>
+        <div class="shop-item-info">
+          <div class="shop-item-name">${def.name}</div>
+          <div class="shop-item-price">${entry.price} 🐾</div>
+        </div>`;
+      el.onclick = () => UI.buyItem(entry.id, entry.price);
+      items.appendChild(el);
+    });
+
+    // Also sell items
+    const sellHeader = document.createElement('div');
+    sellHeader.style.cssText = 'grid-column:1/-1;font-size:9px;color:#8a5020;font-family:monospace;margin-top:8px;border-top:1px solid #c8a060;padding-top:6px';
+    sellHeader.textContent = '📦 BÁN ĐỒ:';
+    items.appendChild(sellHeader);
+
+    State.inventory.filter(s => ITEMS[s.id]?.price).forEach(slot => {
+      const def = ITEMS[slot.id];
+      const el = document.createElement('div');
+      el.className = 'shop-item';
+      el.innerHTML = `<span class="shop-item-icon">${def.icon}</span>
+        <div class="shop-item-info">
+          <div class="shop-item-name">Bán ${def.name}</div>
+          <div class="shop-item-price">+${def.price} 🐾</div>
+        </div>`;
+      el.onclick = () => UI.sellItem(slot.id, def.price);
+      items.appendChild(el);
+    });
+
+    panel.style.display = 'block';
+    document.getElementById('shop-balance').textContent = State.gold;
+  },
+
+  buyItem(id, price) {
+    if (State.gold < price) { UI.notify('❌ Không đủ tiền!'); return; }
+    State.gold -= price;
+    Inventory.addItem(id);
+    UI.notify(`✅ Mua ${ITEMS[id]?.name}! -${price}🐾`);
+    document.getElementById('shop-balance').textContent = State.gold;
+    UI.refreshStats();
+  },
+
+  sellItem(id, price) {
+    Inventory.removeItem(id, 1);
+    State.gold += price;
+    UI.notify(`💰 Bán ${ITEMS[id]?.name}! +${price}🐾`);
+    Particles.add('gold', State.player.x - State.camera.x, State.player.y - State.camera.y - 20, {amount:price});
+    document.getElementById('shop-balance').textContent = State.gold;
+    UI.refreshStats();
+    const shopPanel = document.getElementById('shop-panel');
+    if (shopPanel.style.display !== 'none') {
+      // Refresh sell list - find current NPC
+      const nearNPC = NPCSystem.getNearbyNPC(State.player.x, State.player.y, TILE*3);
+      if (nearNPC) UI.openShop(nearNPC);
+    }
+  },
+
+  closeShop() {
+    document.getElementById('shop-panel').style.display = 'none';
+  },
+
+  refreshHotbar() {
+    const bar = document.getElementById('hotbar');
+    bar.innerHTML = '';
+    for (let i = 0; i < 8; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'hotbar-slot' + (i === State.hotbarSelected ? ' active' : '');
+      slot.innerHTML = `<span class="hotbar-num">${i+1}</span>`;
+      const id = State.hotbar[i];
+      if (id && ITEMS[id]) {
+        slot.innerHTML += `<span>${ITEMS[id].icon}</span>`;
+        slot.title = ITEMS[id].name;
+      }
+      slot.onclick = () => { State.hotbarSelected = i; UI.refreshHotbar(); };
+      bar.appendChild(slot);
+    }
+  },
+
+  refreshQuests() {
+    const list = document.getElementById('quest-list');
+    list.innerHTML = '';
+    Quests.active.slice(0, 2).forEach(q => {
+      const el = document.createElement('div');
+      el.className = 'quest-item';
+      const doneSteps = q.steps.filter(s => s.done).length;
+      const color = doneSteps === q.steps.length ? '#88cc66' : '#c8a8e8';
+      el.style.color = color;
+      el.innerHTML = `▸ ${q.title} (${doneSteps}/${q.steps.length})`;
+      list.appendChild(el);
+      // Show first undone step
+      const nextStep = q.steps.find(s => !s.done);
+      if (nextStep) {
+        const stepEl = document.createElement('div');
+        stepEl.className = 'quest-item';
+        stepEl.style.cssText = 'color:#888;font-size:8px;padding-left:8px';
+        const prog = nextStep.count ? ` (${nextStep.progress||0}/${nextStep.count})` : '';
+        stepEl.textContent = `  ↳ ${nextStep.desc}${prog}`;
+        list.appendChild(stepEl);
+      }
+    });
+  },
+};
+
+// ===== TIME SYSTEM =====
+const TimeSystem = {
+  gameSpeed: 60, // game minutes per real second
+
+  update(dt) {
+    State.minute += TimeSystem.gameSpeed * dt;
+    if (State.minute >= 60) {
+      State.minute -= 60;
+      State.hour++;
+      if (State.hour >= 24) {
+        State.hour = 6;
+        TimeSystem.newDay();
+      }
+    }
+
+    // Weather changes
+    State.weatherTimer -= dt;
+    if (State.weatherTimer <= 0) {
+      const weathers = ['sunny','sunny','sunny','rain','wind','fog'];
+      const seasonWeights = [
+        ['sunny','sunny','rain','wind'],   // spring
+        ['sunny','sunny','sunny','wind'],  // summer
+        ['sunny','rain','wind','fog'],     // autumn
+        ['snow','snow','sunny','fog'],     // winter
+      ];
+      const pool = seasonWeights[State.season];
+      State.weatherType = pool[Math.floor(Math.random()*pool.length)];
+      State.weatherTimer = 60 + Math.random() * 120;
+    }
+  },
+
+  newDay() {
+    State.day++;
+    State.seasonDay++;
+    if (State.seasonDay > 28) {
+      State.seasonDay = 1;
+      State.season = (State.season + 1) % 4;
+    }
+    // Reset crop watered state
+    Object.values(World.cropMap).forEach(c => { c.watered = false; });
+    Object.values(BASE_MAP).forEach((row, y) => {
+      row.forEach((tile, x) => {
+        if (tile === 7) BASE_MAP[y][x] = 6; // wet -> dry
+      });
+    });
+    // Grow crops
+    Farming.updateGrowth(480); // 8 hours of growth per day
+    UI.notify(`🌅 Ngày ${State.day} bắt đầu! Mùa ${['Xuân','Hạ','Thu','Đông'][State.season]}`);
+    Player.gainXP(5);
+    SaveSystem.autoSave();
+  },
+};
+
+// ===== SAVE SYSTEM =====
+const SaveSystem = {
+  save() {
+    const data = {
+      version: 1,
+      day: State.day, hour: State.hour, minute: State.minute,
+      season: State.season, seasonDay: State.seasonDay,
+      gold: State.gold,
+      player: {
+        x: State.player.x, y: State.player.y,
+        hp: State.player.hp, stamina: State.player.stamina,
+        xp: State.player.xp, level: State.player.level,
+        maxHp: State.player.maxHp, maxStamina: State.player.maxStamina,
+      },
+      inventory: State.inventory,
+      hotbar: State.hotbar,
+      crops: State.crops,
+      relationships: State.relationships,
+      quests: Quests.active,
+    };
+    localStorage.setItem('cat_valley_save', JSON.stringify(data));
+    UI.notify('💾 Game đã được lưu!');
+  },
+
+  load() {
+    try {
+      const raw = localStorage.getItem('cat_valley_save');
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data.version) return false;
+
+      State.day = data.day; State.hour = data.hour; State.minute = data.minute;
+      State.season = data.season; State.seasonDay = data.seasonDay;
+      State.gold = data.gold;
+      Object.assign(State.player, data.player);
+      State.inventory = data.inventory || [];
+      State.hotbar = data.hotbar || Array(8).fill(null);
+      State.crops = data.crops || [];
+      State.relationships = data.relationships || {};
+      if (data.quests) Quests.active = data.quests;
+      World.initCrops();
+      return true;
+    } catch(e) { return false; }
+  },
+
+  hasSave() {
+    return !!localStorage.getItem('cat_valley_save');
+  },
+
+  autoSave() {
+    SaveSystem.save();
+  },
+};
+
+// ===== MAIN RENDERER =====
+const Renderer = {
+  draw(timestamp) {
+    if (State.scene !== 'playing') return;
+    const camX = State.camera.x, camY = State.camera.y;
+
+    // Sky bg
+    DayNight.drawSkyBg(ctx);
+    DayNight.drawSun(ctx);
+
+    // Determine visible tile range
+    const startTX = Math.max(0, Math.floor(camX / TILE));
+    const startTY = Math.max(0, Math.floor(camY / TILE));
+    const endTX = Math.min(MAP_W - 1, Math.ceil((camX + CANVAS_W) / TILE));
+    const endTY = Math.min(MAP_H - 1, Math.ceil((camY + CANVAS_H) / TILE));
+
+    // Draw tiles
+    for (let ty = startTY; ty <= endTY; ty++) {
+      for (let tx = startTX; tx <= endTX; tx++) {
+        const tile = World.getTile(tx, ty);
+        const px = tx * TILE - camX;
+        const py = ty * TILE - camY;
+        World.drawTile(ctx, tile, px, py, State.frameCount);
+      }
+    }
+
+    // Draw crops (below props/entities)
+    Object.values(World.cropMap).forEach(crop => {
+      const px = crop.x * TILE - camX;
+      const py = crop.y * TILE - camY;
+      if (px > -TILE && px < CANVAS_W && py > -TILE && py < CANVAS_H) {
+        World.drawCrop(ctx, crop, px, py);
+      }
+    });
+
+    // Fishing spot indicator
+    if (Fishing.active) {
+      World.drawFishingSpot(ctx, Fishing.bobX - camX - 16, Fishing.bobY - camY - 16);
+    }
+
+    // Draw props (sorted by Y for depth)
+    const visibleProps = PROPS.filter(p => {
+      const px = p.x * TILE - camX;
+      const py = p.y * TILE - camY;
+      return px > -64 && px < CANVAS_W+64 && py > -64 && py < CANVAS_H+64;
+    });
+
+    // Draw buildings (sort by Y)
+    BUILDINGS.forEach(b => {
+      const bpx = b.x * TILE - camX;
+      const bpy = b.y * TILE - camY;
+      if (bpx > -TILE*8 && bpx < CANVAS_W && bpy > -TILE*4 && bpy < CANVAS_H) {
+        World.drawBuilding(ctx, b, bpx, bpy);
+      }
+    });
+
+    // Collect all "entities" for Y-sorted rendering
+    const entities = [];
+
+    // Player
+    entities.push({
+      y: State.player.y + TILE,
+      draw: () => {
+        const px = Math.floor(State.player.x - camX + TILE/2);
+        const py = Math.floor(State.player.y - camY + TILE);  // bottom of tile
+        Sprite.drawPlayer(ctx, px, py, State.player);
+      }
+    });
+
+    // NPCs
+    NPCSystem.npcs.forEach(npc => {
+      entities.push({
+        y: npc.y + TILE,
+        draw: () => Sprite.drawNPCCat(ctx, npc.x, npc.y, npc, camX, camY)
+      });
+    });
+
+    // Props
+    visibleProps.forEach(prop => {
+      entities.push({
+        y: prop.y * TILE + TILE*2,
+        draw: () => World.drawProp(ctx, prop, prop.x * TILE - camX, prop.y * TILE - camY)
+      });
+    });
+
+    // Sort and draw by Y (painter's algorithm)
+    entities.sort((a, b) => a.y - b.y);
+    entities.forEach(e => e.draw());
+
+    // Particles
+    Particles.draw(ctx, 0, 0); // Particles use screen coords already
+
+    // Weather
+    Weather.draw(ctx);
+
+    // Day/night overlay
+    DayNight.drawOverlay(ctx);
+
+    // Fishing bar
+    Fishing.drawBar(ctx);
+
+    // Interaction hint
+    const nearNPC = NPCSystem.getNearbyNPC(
+      State.player.x + TILE/2, State.player.y + TILE/2, TILE * 2.5
+    );
+    if (nearNPC && nearNPC.state !== 'sleep' && !Dialogue.active) {
+      const sx = nearNPC.x - camX;
+      const sy = nearNPC.y - camY - 22;
+      ctx.fillStyle = 'rgba(255,220,100,0.9)';
+      ctx.fillRect(sx - 14, sy, 36, 10);
+      ctx.fillStyle = '#442200';
+      ctx.font = '6px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('[E] TALK', sx + 4, sy + 7);
+      ctx.textAlign = 'left';
+    }
+
+    // Minimap
+    Renderer.drawMinimap(ctx);
+  },
+
+  drawMinimap(ctx) {
+    const mx = CANVAS_W - 46, my = 36;
+    const mw = 44, mh = 44;
+    const scx = mw / MAP_W, scy = mh / MAP_H;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(mx-2, my-2, mw+4, mh+4);
+
+    // Draw mini tiles
+    for (let ty = 0; ty < MAP_H; ty++) {
+      for (let tx = 0; tx < MAP_W; tx++) {
+        const tile = World.getTile(tx, ty);
+        ctx.fillStyle = TILE_COLORS[tile] || '#669933';
+        ctx.fillRect(mx + tx*scx, my + ty*scy, Math.ceil(scx), Math.ceil(scy));
+      }
+    }
+
+    // NPCs
+    NPCSystem.npcs.forEach(npc => {
+      ctx.fillStyle = npc.def.color;
+      ctx.fillRect(mx + (npc.x/TILE)*scx, my + (npc.y/TILE)*scy, 2, 2);
+    });
+
+    // Player
+    ctx.fillStyle = '#ffcc44';
+    const px = mx + (State.player.x/TILE)*scx;
+    const py = my + (State.player.y/TILE)*scy;
+    ctx.fillRect(px-1, py-1, 3, 3);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(mx, my, mw, mh);
+  },
+};
+
+// ===== TITLE SCREEN ANIMATION =====
+const TitleScreen = {
+  canvas: null, ctx: null,
+  init() {
+    TitleScreen.canvas = document.getElementById('title-canvas');
+    TitleScreen.ctx = TitleScreen.canvas.getContext('2d');
+    TitleScreen.animate();
+  },
+  animate() {
+    if (State.scene !== 'title') return;
+    const ctx = TitleScreen.ctx;
+    const W = 400, H = 200;
+    ctx.fillStyle = '#1a3010';
+    ctx.fillRect(0,0,W,H);
+    // Sky
+    ctx.fillStyle = '#c0e8f8';
+    ctx.fillRect(0,0,W,H*0.55);
+    // Hills
+    ctx.fillStyle = '#88bb66';
+    ctx.beginPath(); ctx.moveTo(0,100); ctx.quadraticCurveTo(100,60,200,90); ctx.quadraticCurveTo(300,50,400,80); ctx.lineTo(400,H*0.55); ctx.lineTo(0,H*0.55); ctx.fill();
+    // Ground
+    ctx.fillStyle = '#88cc44';
+    ctx.fillRect(0,H*0.55,W,H*0.45);
+    // Sun
+    const t = Date.now()/1000;
+    ctx.fillStyle = '#ffee44';
+    ctx.beginPath(); ctx.arc(350,25,15,0,Math.PI*2); ctx.fill();
+    // Clouds
+    ctx.fillStyle = '#f8f4ec';
+    [[60,20,35,15],[200,14,45,14],[310,25,30,12]].forEach(([x,y,w,h]) => {
+      ctx.beginPath(); ctx.ellipse(x,y,w,h,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x+15,y-5,w*.7,h*.8,0,0,Math.PI*2); ctx.fill();
+    });
+    // Trees
+    [[50,95],[180,90],[350,88]].forEach(([x,y]) => {
+      ctx.fillStyle='#7a4820'; ctx.fillRect(x-3,y,6,16);
+      ctx.fillStyle='#449922'; ctx.fillRect(x-14,y-12,28,20);
+      ctx.fillStyle='#66bb33'; ctx.fillRect(x-10,y-20,20,14);
+    });
+    // 3 cute cats on title
+    const catBounce = Math.sin(t*2)*3;
+    const catBounce2 = Math.sin(t*2+1)*3;
+    Sprite.drawCat(ctx, 200, 162+catBounce, { color:PAL.orange, shadowColor:PAL.orangeShadow, eyeColor:'#2a1000', nosColor:'#ff8899', facing:'down', state:'happy', frame:Math.floor(t*8)%4, scale:1 });
+    Sprite.drawCat(ctx, 228, 162+catBounce2, { color:'#222228', shadowColor:'#111114', eyeColor:'#44aa44', nosColor:'#ff7777', facing:'right', state:'idle', frame:Math.floor(t*8)%4, scale:1 });
+    Sprite.drawCat(ctx, 172, 162+catBounce, { color:'#f8f4ec', shadowColor:'#d0ccc0', eyeColor:'#4488ff', nosColor:'#ffaacc', facing:'left', state:'idle', frame:Math.floor(t*8)%4, scale:1 });
+    // Flowers
+    [[80,160,'#ffaacc'],[120,165,'#ffee66'],[270,158,'#aaccff'],[310,162,'#ffaacc']].forEach(([x,y,col]) => {
+      ctx.fillStyle=col; ctx.fillRect(x-3,y-3,7,7);
+      ctx.fillStyle='#ffff88'; ctx.fillRect(x,y,2,2);
+    });
+    requestAnimationFrame(TitleScreen.animate);
+  },
+};
+
+// ===== MAIN GAME LOOP =====
+const Game = {
+  running: false,
+  rafId: null,
+
+  init() {
+    Weather.init();
+    document.getElementById('loading-bar').style.width = '30%';
+    document.getElementById('loading-text').textContent = 'LOADING CATS...';
+
+    setTimeout(() => {
+      document.getElementById('loading-bar').style.width = '70%';
+      document.getElementById('loading-text').textContent = 'WATERING CROPS...';
+    }, 400);
+
+    setTimeout(() => {
+      document.getElementById('loading-bar').style.width = '100%';
+      document.getElementById('loading-text').textContent = 'DONE!';
+    }, 800);
+
+    setTimeout(() => {
+      document.getElementById('loading-screen').style.display = 'none';
+      State.scene = 'title';
+      document.getElementById('title-screen').style.display = 'flex';
+      TitleScreen.init();
+    }, 1200);
+
+    // Input
+    document.addEventListener('keydown', e => {
+      State.keys[e.key] = true;
+      if (State.scene !== 'playing') return;
+
+      if (e.key === 'Escape' && !Dialogue.active) {
+        if (document.getElementById('inventory-panel').style.display !== 'none') {
+          UI.closeInventory(); return;
+        }
+        if (document.getElementById('shop-panel').style.display !== 'none') {
+          UI.closeShop(); return;
+        }
+        Game.pause();
+      }
+      if (e.key === 'e' || e.key === 'E') { e.preventDefault(); Player.interact(); }
+      if (e.key === 'i' || e.key === 'I') {
+        const inv = document.getElementById('inventory-panel');
+        inv.style.display === 'none' ? UI.openInventory() : UI.closeInventory();
+      }
+      // Hotbar keys 1-8
+      const num = parseInt(e.key);
+      if (num >= 1 && num <= 8) {
+        State.hotbarSelected = num - 1;
+        UI.refreshHotbar();
+      }
+      // F for quick fish
+      if (e.key === 'f' || e.key === 'F') {
+        const p = State.player;
+        Fishing.start(p.x - State.camera.x, p.y - State.camera.y);
+      }
+    });
+    document.addEventListener('keyup', e => { State.keys[e.key] = false; });
+
+    // Mouse scroll for hotbar
+    document.addEventListener('wheel', e => {
+      if (State.scene !== 'playing') return;
+      const dir = e.deltaY > 0 ? 1 : -1;
+      State.hotbarSelected = (State.hotbarSelected + dir + 8) % 8;
+      UI.refreshHotbar();
+    });
+  },
+
+  startNewGame() {
+    document.getElementById('title-screen').style.display = 'none';
+    State.scene = 'playing';
+    Game.running = true;
+    document.getElementById('hud').style.display = 'block';
+
+    NPCSystem.init();
+    Farming.init();
+    Player.init();
+    Quests.init();
+    UI.refreshStats();
+    UI.refreshHotbar();
+    UI.refreshQuests();
+
+    Dialogue.start(null, [
+      'Chào mừng đến với Cat Valley! 🌸',
+      'Đây là vùng đất cozy nơi mọi cư dân đều là mèo!',
+      'Hãy nói chuyện với Farmer Mew để bắt đầu hành trình nông nghiệp.',
+      'Dùng WASD để di chuyển, E để tương tác, I để mở túi đồ.',
+      'Chúc bạn có những ngày tháng thật cozy nhé! 🐱'
+    ]);
+
+    Game.loop(0);
+  },
+
+  loadGame() {
+    if (!SaveSystem.hasSave()) {
+      UI.notify('❌ Không có file save!');
+      setTimeout(() => Game.startNewGame(), 500);
+      return;
+    }
+    document.getElementById('title-screen').style.display = 'none';
+    State.scene = 'playing';
+    Game.running = true;
+    document.getElementById('hud').style.display = 'block';
+
+    NPCSystem.init();
+    Farming.init();
+    SaveSystem.load();
+    // Give tools if missing
+    if (!Inventory.hasItem('hoe')) Inventory.addItem('hoe');
+    if (!Inventory.hasItem('watering_can')) Inventory.addItem('watering_can');
+
+    UI.refreshStats();
+    UI.refreshHotbar();
+    UI.refreshInventory();
+    UI.refreshQuests();
+    UI.notify('💾 Game đã được tải!');
+    Game.loop(0);
+  },
+
+  pause() {
+    State.scene = 'paused';
+    document.getElementById('pause-screen').style.display = 'flex';
+  },
+
+  resume() {
+    State.scene = 'playing';
+    document.getElementById('pause-screen').style.display = 'none';
+    if (!Game.running) { Game.running = true; Game.loop(0); }
+  },
+
+  saveGame() {
+    SaveSystem.save();
+  },
+
+  returnToTitle() {
+    SaveSystem.save();
+    State.scene = 'title';
+    Game.running = false;
+    document.getElementById('pause-screen').style.display = 'none';
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('title-screen').style.display = 'flex';
+    TitleScreen.animate();
+  },
+
+  showControls() {
+    Dialogue.start(null, [
+      '⌨ CONTROLS:',
+      'WASD / Arrow Keys: Di chuyển',
+      'Shift + WASD: Chạy nhanh',
+      'E: Tương tác (nói chuyện, câu cá, thu hoạch)',
+      '1-8 / Scroll: Chọn công cụ',
+      'I: Mở túi đồ  |  ESC: Tạm dừng',
+      'F: Câu cá nhanh  |  Click UI để dùng đồ',
+    ]);
+  },
+
+  loop(timestamp) {
+    if (!Game.running || State.scene === 'title') return;
+    if (State.scene === 'paused') {
+      Game.rafId = requestAnimationFrame(Game.loop);
+      return;
+    }
+
+    const dt = Math.min((timestamp - (State.lastTime || timestamp)) / 1000, 0.05);
+    State.lastTime = timestamp;
+    State.dt = dt;
+    State.frameCount++;
+
+    // Updates
+    TimeSystem.update(dt);
+    Player.update(dt);
+    NPCSystem.update(dt);
+    Particles.update(dt);
+    Fishing.update(dt);
+    Weather.update();
+
+    // Render
+    Renderer.draw(timestamp);
+
+    Game.rafId = requestAnimationFrame(Game.loop);
+  },
+};
+
+// ===== BOOT =====
+Game.init();
+</script>
+</body>
+</html>
+
+<script>
+// ============================================================
+//  CAT VALLEY — EXPANSION MODULE
+//  Mining · Crafting · Festivals · Enhanced NPC · Effects
+// ============================================================
+
+// ===== MINING SYSTEM =====
+const Mining = {
+  active: false,
+  floor: 1,
+  maxFloor: 50,
+  grid: [],
+  gridW: 12, gridH: 9,
+  playerPos: {x:1,y:1},
+  // 0=empty 1=rock 2=ore_copper 3=ore_silver 4=ore_gold 5=ladder 6=rock_hard
+  TILE_COLORS: {
+    0:'#2a2018', 1:'#444438', 2:'#cc8844', 3:'#aaaacc',
+    4:'#ffcc44', 5:'#aa6622', 6:'#333328'
+  },
+  ores: [],
+
+  enter() {
+    Mining.active = true;
+    Mining.generateFloor();
+    UI.notify(`⛏ Tầng ${Mining.floor} — Hầm mỏ`);
+  },
+
+  generateFloor() {
+    const {gridW,gridH,floor} = Mining;
+    Mining.grid = [];
+    Mining.ores = [];
+    for (let y=0;y<gridH;y++) {
+      Mining.grid[y] = [];
+      for (let x=0;x<gridW;x++) {
+        if (x===0||y===0||x===gridW-1||y===gridH-1) {
+          Mining.grid[y][x] = 6; // hard wall
+        } else {
+          const r = Math.random();
+          if (r < 0.35) Mining.grid[y][x] = 1;      // rock
+          else if (r < 0.35 + 0.08 + floor*0.003) {
+            const oreRand = Math.random();
+            Mining.grid[y][x] = oreRand < 0.5 ? 2 : (oreRand < 0.8 ? 3 : 4); // ore
+          } else Mining.grid[y][x] = 0;              // empty
+        }
+      }
+    }
+    // Place player start + ladder
+    Mining.grid[1][1] = 0;
+    Mining.playerPos = {x:1,y:1};
+    // Ladder somewhere
+    const lx = Math.floor(gridW*0.6 + Math.random()*(gridW*0.3));
+    const ly = Math.floor(gridH*0.6 + Math.random()*(gridH*0.3));
+    Mining.grid[Math.min(gridH-2,ly)][Math.min(gridW-2,lx)] = 5;
+
+    // Torch pickups
+    for (let i=0;i<3;i++) {
+      const tx = 1+Math.floor(Math.random()*(gridW-2));
+      const ty = 1+Math.floor(Math.random()*(gridH-2));
+      if (Mining.grid[ty][tx]===0) Mining.grid[ty][tx] = 0; // mark for torch
+    }
+  },
+
+  update(dt) {
+    if (!Mining.active) return;
+  },
+
+  movePlayer(dx, dy) {
+    if (!Mining.active) return;
+    const nx = Mining.playerPos.x + dx;
+    const ny = Mining.playerPos.y + dy;
+    if (nx<0||nx>=Mining.gridW||ny<0||ny>=Mining.gridH) return;
+    const tile = Mining.grid[ny][nx];
+    if (tile === 6) return; // Hard wall
+    if (tile === 1 || tile === 2 || tile === 3 || tile === 4) {
+      // Mine it
+      Mining.mine(nx, ny, tile);
+      return;
+    }
+    if (tile === 5) {
+      // Go deeper
+      Mining.floor = Math.min(Mining.maxFloor, Mining.floor+1);
+      Mining.generateFloor();
+      UI.notify(`⬇ Xuống tầng ${Mining.floor}!`);
+      return;
+    }
+    Mining.playerPos.x = nx;
+    Mining.playerPos.y = ny;
+
+    // Random enemy encounter
+    if (Math.random() < 0.04 + Mining.floor*0.002) {
+      Mining.enemyEncounter();
+    }
+  },
+
+  mine(x, y, tile) {
+    Mining.grid[y][x] = 0;
+    if (!Inventory.hasItem('pickaxe')) {
+      UI.notify('❌ Cần Pickaxe để đào!');
+      return;
+    }
+    State.player.stamina = Math.max(0, State.player.stamina - 5);
+    if (tile === 2) {
+      Inventory.addItem('stone', 1);
+      if (Math.random() < 0.4) {
+        Inventory.addItem('coal', 1);
+        Particles.add('sparkle', 80, 80);
+        UI.notify('⬛ Tìm được Coal!');
+      }
+      Player.gainXP(5);
+    } else if (tile === 3) {
+      Inventory.addItem('stone', 2);
+      UI.notify('🪨 Quặng bạc!');
+      Player.gainXP(12);
+    } else if (tile === 4) {
+      State.gold += 50 + Mining.floor * 5;
+      Particles.add('gold', 80, 80, {amount: 50+Mining.floor*5});
+      UI.notify(`💰 Quặng vàng! +${50+Mining.floor*5}🐾`);
+      Player.gainXP(25);
+    } else {
+      Inventory.addItem('stone', 1);
+      Player.gainXP(2);
+    }
+  },
+
+  enemyEncounter() {
+    // Simple: just deal damage and reward
+    const dmg = 5 + Mining.floor * 2;
+    State.player.hp = Math.max(1, State.player.hp - dmg);
+    const reward = 20 + Mining.floor * 5;
+    State.gold += reward;
+    UI.notify(`👾 Encounter! -${dmg}HP +${reward}🐾`);
+    Particles.add('sparkle', Mining.playerPos.x*32+16, Mining.playerPos.y*32+16);
+  },
+
+  exit() {
+    Mining.active = false;
+    Mining.floor = 1;
+    UI.notify('🚪 Thoát khỏi hầm mỏ');
+  },
+
+  draw(ctx) {
+    if (!Mining.active) return;
+    const {grid,gridW,gridH,playerPos,TILE_COLORS} = Mining;
+    const ts = 20; // tile size in mine view
+    const offX = (CANVAS_W - gridW*ts) / 2;
+    const offY = (CANVAS_H - gridH*ts) / 2;
+
+    // Dark overlay bg
+    ctx.fillStyle = '#0a0808';
+    ctx.fillRect(0,0,CANVAS_W,CANVAS_H);
+
+    // Draw mine grid
+    for (let y=0;y<gridH;y++) {
+      for (let x=0;x<gridW;x++) {
+        const tile = grid[y][x];
+        ctx.fillStyle = TILE_COLORS[tile] || '#2a2018';
+        ctx.fillRect(offX+x*ts, offY+y*ts, ts-1, ts-1);
+
+        // Ore sparkle
+        if ((tile===2||tile===3||tile===4) && Math.floor(Date.now()/400)%2===0) {
+          const sc = tile===2?'#ffcc44':tile===3?'#ccddff':'#ffee44';
+          ctx.fillStyle = sc;
+          ctx.fillRect(offX+x*ts+6, offY+y*ts+4, 2, 2);
+          ctx.fillRect(offX+x*ts+3, offY+y*ts+8, 2, 2);
+        }
+        // Ladder
+        if (tile===5) {
+          ctx.fillStyle = '#aa6622';
+          ctx.fillRect(offX+x*ts+4, offY+y*ts, 2, ts);
+          ctx.fillRect(offX+x*ts+ts-6, offY+y*ts, 2, ts);
+          [4,8,12,16].forEach(yi => ctx.fillRect(offX+x*ts+4, offY+y*ts+yi, ts-8, 2));
+        }
+        // Torch glow
+        if (Math.random() < 0.002) {
+          ctx.fillStyle = 'rgba(255,150,50,0.15)';
+          ctx.fillRect(offX+x*ts-ts/2, offY+y*ts-ts/2, ts*2, ts*2);
+        }
+      }
+    }
+
+    // Player
+    const px = offX + playerPos.x*ts;
+    const py = offY + playerPos.y*ts;
+    Sprite.drawCat(ctx, px+ts/2, py+ts/2, {
+      color:PAL.orange, shadowColor:PAL.orangeShadow,
+      eyeColor:'#1a0800', nosColor:'#ff9999',
+      facing:'down', state:'idle', frame:Math.floor(Date.now()/200)%4, scale:0.6
+    });
+
+    // Torch light around player
+    ctx.fillStyle = 'rgba(255,200,80,0.06)';
+    ctx.fillRect(px-ts*2, py-ts*2, ts*5, ts*5);
+
+    // HUD in mine
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(4,4,160,28);
+    ctx.fillStyle = '#ffcc44';
+    ctx.font = '7px monospace';
+    ctx.fillText(`⛏ Tầng ${Mining.floor}/50  |  ❤ ${State.player.hp}/${State.player.maxHp}`, 8, 14);
+    ctx.fillStyle = '#aaaacc';
+    ctx.fillText(`💰 ${State.gold}🐾  |  [ESC] Thoát hầm`, 8, 26);
+    ctx.fillStyle = '#888';
+    ctx.fillText('WASD:Di chuyển/Đào  |  Đến 🪜 để xuống sâu hơn', offX, offY+gridH*ts+12);
+  },
+};
+
+// ===== CRAFTING SYSTEM =====
+const Crafting = {
+  recipes: [
+    {id:'fish_meal',   name:'Grilled Fish',  icon:'🍣', ingredients:{bass:1},                 result:'fish_meal',   qty:1},
+    {id:'veggie_soup', name:'Veggie Soup',   icon:'🍲', ingredients:{tomato:2, carrot:1},      result:'veggie_soup', qty:1},
+    {id:'cat_cookie',  name:'Cat Cookie',    icon:'🍪', ingredients:{corn:1},                  result:'cat_cookie',  qty:2},
+    {id:'flowers',     name:'Flower Bouquet',icon:'🌸', ingredients:{},                        result:'flowers',     qty:1, special:'pick_flower'},
+    {id:'pickaxe',     name:'Pickaxe',       icon:'⛏',  ingredients:{stone:5, wood:3},         result:'pickaxe',     qty:1},
+    {id:'axe',         name:'Axe',           icon:'🪓',  ingredients:{stone:3, wood:5},         result:'axe',         qty:1},
+  ],
+  open: false,
+
+  canCraft(recipe) {
+    if (recipe.special) return true;
+    return Object.entries(recipe.ingredients).every(([id,count]) => Inventory.hasItem(id,count));
+  },
+
+  craft(recipeId) {
+    const recipe = Crafting.recipes.find(r=>r.id===recipeId);
+    if (!recipe) return;
+    if (!Crafting.canCraft(recipe)) { UI.notify('❌ Không đủ nguyên liệu!'); return; }
+    // Remove ingredients
+    Object.entries(recipe.ingredients).forEach(([id,count]) => Inventory.removeItem(id,count));
+    Inventory.addItem(recipe.result, recipe.qty);
+    Player.gainXP(10);
+    for(let i=0;i<4;i++) Particles.add('sparkle', CANVAS_W/2+Math.random()*40-20, CANVAS_H/2+Math.random()*20-20);
+    UI.notify(`✨ Crafted ${recipe.name}!`);
+  },
+
+  drawPanel(ctx) {
+    if (!Crafting.open) return;
+    const pw=200, ph=180, px=(CANVAS_W-pw)/2, py=(CANVAS_H-ph)/2;
+    ctx.fillStyle='#1a0e2e';
+    ctx.fillRect(px,py,pw,ph);
+    ctx.strokeStyle='#554466';
+    ctx.lineWidth=2;
+    ctx.strokeRect(px,py,pw,ph);
+    ctx.fillStyle='#cc88ff';
+    ctx.font='7px monospace';
+    ctx.textAlign='center';
+    ctx.fillText('⚒ CRAFTING TABLE',px+pw/2,py+12);
+    ctx.textAlign='left';
+
+    Crafting.recipes.forEach((r,i) => {
+      const ry=py+22+i*24;
+      const canDo=Crafting.canCraft(r);
+      ctx.fillStyle=canDo?'#2a1840':'#1a1028';
+      ctx.fillRect(px+4,ry,pw-8,20);
+      ctx.fillStyle=canDo?'#ffcc66':'#554466';
+      ctx.font='7px monospace';
+      ctx.fillText(`${r.icon} ${r.name}`,px+10,ry+13);
+      if (canDo) {
+        ctx.fillStyle='#88cc44';
+        ctx.fillText('[C]raft',px+pw-35,ry+13);
+      }
+      // Ingredients
+      const ingStr=Object.entries(r.ingredients).map(([id,n])=>`${ITEMS[id]?.icon||'?'}×${n}`).join(' ');
+      ctx.fillStyle='#9977cc';
+      ctx.font='6px monospace';
+      ctx.fillText(ingStr,px+10,ry+21);
+    });
+
+    ctx.fillStyle='#554466';
+    ctx.font='6px monospace';
+    ctx.textAlign='center';
+    ctx.fillText('[C] Craft selected  [X] Close',px+pw/2,py+ph-4);
+    ctx.textAlign='left';
+  },
+};
+
+// ===== FESTIVAL SYSTEM =====
+const Festivals = {
+  events: [
+    {day:7,  season:0, name:'🌸 Cherry Blossom Festival', reward:{gold:300,xp:100}},
+    {day:14, season:1, name:'☀ Summer Fishing Contest',   reward:{gold:400,xp:150}},
+    {day:21, season:2, name:'🎃 Harvest Moon Festival',   reward:{gold:350,xp:120}},
+    {day:7,  season:3, name:'❄ Winter Starlight Faire',   reward:{gold:500,xp:200}},
+  ],
+  active: null,
+  shown: false,
+
+  checkFestival() {
+    const ev = Festivals.events.find(e => e.day===State.seasonDay && e.season===State.season);
+    if (ev && !Festivals.shown) {
+      Festivals.active = ev;
+      Festivals.shown = true;
+      Dialogue.start(null, [
+        `🎉 ${ev.name}!`,
+        'Toàn bộ cư dân mèo trong thung lũng tụ tập!',
+        'Hôm nay là ngày lễ đặc biệt — mọi hoạt động cho +50% điểm thưởng!',
+        `Phần thưởng: ${ev.reward.gold}🐾 và ${ev.reward.xp} XP!`
+      ]);
+      State.gold += ev.reward.gold;
+      Player.gainXP(ev.reward.xp);
+      // Spawn heart particles all over
+      for(let i=0;i<20;i++) {
+        setTimeout(()=>{
+          Particles.add('sparkle', Math.random()*CANVAS_W, Math.random()*CANVAS_H);
+          Particles.add('heart', Math.random()*CANVAS_W, Math.random()*CANVAS_H);
+        }, i*100);
+      }
+    } else if (ev && !ev.sameDay) {
+      // Reset shown flag on new festival
+    } else if (!ev) {
+      Festivals.shown = false;
+    }
+  },
+
+  drawFestivalBanner(ctx) {
+    if (!Festivals.active) return;
+    const h = State.hour;
+    if (h < 6 || h > 22) { Festivals.active = null; return; }
+    // Floating banners
+    const t = Date.now()/1000;
+    const colors = ['#ffaacc','#ffcc66','#aaccff','#ccff88','#ff88aa'];
+    for (let i=0;i<6;i++) {
+      const bx = (i/5)*CANVAS_W*0.8 + CANVAS_W*0.1;
+      const by = 20 + Math.sin(t*0.8+i)*5;
+      ctx.fillStyle = colors[i%colors.length];
+      ctx.fillRect(bx-4, by, 8, 12);
+      if (i < 5) {
+        ctx.strokeStyle='#cc8844';
+        ctx.lineWidth=1;
+        ctx.beginPath();
+        ctx.moveTo(bx+4,by+6);
+        ctx.lineTo(bx + CANVAS_W*0.8/5 - 4, by + 6 + Math.sin(t*0.8+i+0.5)*3);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    ctx.fillRect(CANVAS_W/2-80, 14, 160, 11);
+    ctx.fillStyle='#ffee88';
+    ctx.font='6px monospace';
+    ctx.textAlign='center';
+    ctx.fillText(`🎉 ${Festivals.active.name}`, CANVAS_W/2, 22);
+    ctx.textAlign='left';
+  },
+};
+
+// ===== AMBIENT EFFECTS =====
+const AmbientFX = {
+  butterflies: [],
+  birds: [],
+  fireflies: [],
+  ambientTimer: 0,
+
+  init() {
+    // Butterflies
+    for(let i=0;i<4;i++) {
+      AmbientFX.butterflies.push({
+        x: Math.random()*MAP_W*TILE, y: Math.random()*MAP_H*TILE,
+        vx:(Math.random()-0.5)*20, vy:(Math.random()-0.5)*15,
+        timer:0, color:['#ffaacc','#aaccff','#ffee88'][i%3]
+      });
+    }
+  },
+
+  update(dt) {
+    const t = Date.now()/1000;
+    // Butterflies drift
+    AmbientFX.butterflies.forEach(b => {
+      b.timer += dt;
+      if (b.timer > 3+Math.random()*4) {
+        b.vx = (Math.random()-0.5)*25;
+        b.vy = (Math.random()-0.5)*20;
+        b.timer=0;
+      }
+      b.x += b.vx*dt + Math.sin(t+b.y/50)*0.5;
+      b.y += b.vy*dt + Math.cos(t+b.x/50)*0.3;
+      b.x = ((b.x % (MAP_W*TILE)) + MAP_W*TILE) % (MAP_W*TILE);
+      b.y = ((b.y % (MAP_H*TILE)) + MAP_H*TILE) % (MAP_H*TILE);
+    });
+
+    // Ambient leaf particles in autumn
+    AmbientFX.ambientTimer -= dt;
+    if (AmbientFX.ambientTimer <= 0) {
+      AmbientFX.ambientTimer = 0.5;
+      if (State.season === 2) { // autumn
+        const colors = ['#ee8833','#cc5522','#ffcc44'];
+        Particles.add('leaf',
+          State.camera.x + Math.random()*CANVAS_W,
+          State.camera.y,
+          {color: colors[Math.floor(Math.random()*colors.length)]}
+        );
+      }
+      if (State.season === 0) { // spring - petals
+        Particles.add('leaf',
+          State.camera.x + Math.random()*CANVAS_W,
+          State.camera.y,
+          {color:'#ffaacc'}
+        );
+      }
+    }
+  },
+
+  draw(ctx, camX, camY) {
+    const t = Date.now()/1000;
+    const h = State.hour;
+
+    // Fireflies at night
+    if (h >= 20 || h < 5) {
+      for(let i=0;i<8;i++) {
+        const fx = (Math.sin(t*0.5+i*1.3)*300+400) % CANVAS_W;
+        const fy = (Math.cos(t*0.4+i*0.9)*80+120) % (CANVAS_H*0.7);
+        const alpha = 0.4+Math.sin(t*2+i)*0.4;
+        ctx.fillStyle = `rgba(180,255,120,${alpha})`;
+        ctx.fillRect(fx,fy,3,3);
+        ctx.fillStyle = `rgba(180,255,120,${alpha*0.3})`;
+        ctx.fillRect(fx-3,fy-3,9,9);
+      }
+    }
+
+    // Butterflies
+    AmbientFX.butterflies.forEach(b => {
+      const sx = b.x - camX, sy = b.y - camY;
+      if (sx<-10||sx>CANVAS_W+10||sy<-10||sy>CANVAS_H+10) return;
+      const wing = Math.sin(t*8) * 3;
+      ctx.fillStyle = b.color;
+      ctx.fillRect(sx-4, sy+wing, 4, 4);
+      ctx.fillRect(sx, sy-wing, 4, 4);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(sx-1, sy+1, 2, 2);
+    });
+
+    // Morning mist patches
+    if ((h>=5 && h<8) || (h>=18&&h<20)) {
+      ctx.fillStyle = 'rgba(220,230,220,0.06)';
+      for(let i=0;i<3;i++) {
+        const mx = ((i*300 + t*8) % CANVAS_W);
+        const my = CANVAS_H*0.5 + Math.sin(t*0.3+i)*20;
+        ctx.beginPath();
+        ctx.ellipse(mx, my, 80+Math.sin(t*0.5+i)*20, 20, 0, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+  },
+};
+
+// ===== ENHANCED NPC EMOTES =====
+const NPCEmotes = {
+  emoteTimers: {},
+
+  update(dt) {
+    NPCSystem.npcs.forEach(npc => {
+      const id = npc.def.id;
+      NPCEmotes.emoteTimers[id] = (NPCEmotes.emoteTimers[id]||0) - dt;
+      if (NPCEmotes.emoteTimers[id] <= 0) {
+        NPCEmotes.emoteTimers[id] = 8 + Math.random()*15;
+        // Random emote
+        const h = State.hour;
+        if (npc.state === 'sleep') {
+          Particles.add('zzz', npc.x - State.camera.x + 15, npc.y - State.camera.y - 20);
+        } else if (h >= 7 && h <= 18) {
+          if (Math.random() < 0.3) {
+            Particles.add('heart', npc.x - State.camera.x + 8, npc.y - State.camera.y - 25);
+          }
+        }
+      }
+    });
+  },
+};
+
+// ===== SCREEN SHAKE =====
+const ScreenShake = {
+  x:0, y:0, intensity:0, duration:0,
+  trigger(intensity, duration) {
+    ScreenShake.intensity = intensity;
+    ScreenShake.duration = duration;
+  },
+  update(dt) {
+    if (ScreenShake.duration > 0) {
+      ScreenShake.duration -= dt;
+      ScreenShake.x = (Math.random()-0.5)*ScreenShake.intensity;
+      ScreenShake.y = (Math.random()-0.5)*ScreenShake.intensity;
+    } else {
+      ScreenShake.x = 0; ScreenShake.y = 0;
+    }
+  },
+  apply(ctx) {
+    if (ScreenShake.duration > 0) ctx.translate(ScreenShake.x, ScreenShake.y);
+  },
+};
+
+// ===== TIPS SYSTEM =====
+const Tips = {
+  list: [
+    '💡 Tưới cây mỗi ngày để cây lớn nhanh hơn!',
+    '💡 Câu cá ở hồ nước — dùng cần câu và nhấn E khi cá cắn!',
+    '💡 Tặng quà cho NPC để tăng friendship!',
+    '💡 Mèo ngủ ban đêm — đừng làm phiền sau 10pm!',
+    '💡 Làm mỏ để kiếm stone và craft công cụ!',
+    '💡 Mỗi mùa có festival đặc biệt với phần thưởng lớn!',
+    '💡 Ăn đồ ăn để hồi HP và Stamina!',
+    '💡 Shift để chạy nhanh hơn (tốn Stamina)!',
+    '💡 Scroll chuột để chuyển công cụ trong hotbar!',
+    '💡 Lưu game bằng cách nhấn ESC → Save!',
+  ],
+  index: 0,
+  timer: 0,
+  INTERVAL: 30,
+
+  update(dt) {
+    Tips.timer += dt;
+    if (Tips.timer >= Tips.INTERVAL) {
+      Tips.timer = 0;
+      Tips.index = (Tips.index+1) % Tips.list.length;
+      UI.notify(Tips.list[Tips.index]);
+    }
+  },
+};
+
+// ===== RELATIONSHIP HEARTS DISPLAY =====
+const RelDisplay = {
+  draw(ctx) {
+    // Show relationship level near NPC name
+    NPCSystem.npcs.forEach(npc => {
+      if (!npc.showName) return;
+      const rel = State.relationships[npc.def.id];
+      if (!rel || rel.level === 0) return;
+      const sx = npc.x - State.camera.x + 20;
+      const sy = npc.y - State.camera.y - 18;
+      const hearts = Math.min(rel.level, 10);
+      ctx.font = '7px serif';
+      ctx.fillStyle = '#ff6688';
+      for(let i=0;i<hearts;i++) ctx.fillText('♥', sx+i*6, sy);
+    });
+  },
+};
+
+// ===== EXPANDED RENDERER (patch Renderer.draw) =====
+const _origDraw = Renderer.draw.bind(Renderer);
+Renderer.draw = function(timestamp) {
+  if (Mining.active) {
+    // Sky bg
+    ctx.fillStyle = '#0a0808';
+    ctx.fillRect(0,0,CANVAS_W,CANVAS_H);
+    Mining.draw(ctx);
+    Crafting.drawPanel(ctx);
+    Particles.draw(ctx, 0, 0);
+    return;
+  }
+
+  ctx.save();
+  ScreenShake.apply(ctx);
+
+  _origDraw(timestamp);
+
+  // Extra systems on top
+  AmbientFX.draw(ctx, State.camera.x, State.camera.y);
+  RelDisplay.draw(ctx);
+  Festivals.drawFestivalBanner(ctx);
+  Crafting.drawPanel(ctx);
+
+  ctx.restore();
+};
+
+// ===== PATCH PLAYER.UPDATE for mine entry =====
+const _origPlayerUpdate = Player.update.bind(Player);
+Player.update = function(dt) {
+  if (Mining.active) {
+    // In mining mode, WASD moves in mine
+    const keys = State.keys;
+    if (keys._mineDelay === undefined) keys._mineDelay = 0;
+    keys._mineDelay -= dt;
+    if (keys._mineDelay <= 0) {
+      keys._mineDelay = 0.15;
+      if (keys['ArrowLeft'] ||keys['a']||keys['A']) Mining.movePlayer(-1,0);
+      else if(keys['ArrowRight']||keys['d']||keys['D']) Mining.movePlayer(1,0);
+      else if(keys['ArrowUp']  ||keys['w']||keys['W']) Mining.movePlayer(0,-1);
+      else if(keys['ArrowDown'] ||keys['s']||keys['S']) Mining.movePlayer(0,1);
+    }
+    return;
+  }
+  _origPlayerUpdate(dt);
+};
+
+// ===== PATCH MAIN LOOP =====
+const _origLoop = Game.loop.bind(Game);
+Game.loop = function(timestamp) {
+  if (!Game.running || State.scene === 'title') return;
+  if (State.scene === 'paused') {
+    Game.rafId = requestAnimationFrame(Game.loop);
+    return;
+  }
+  const dt = Math.min((timestamp - (State.lastTime||timestamp))/1000, 0.05);
+  State.lastTime = timestamp;
+  State.dt = dt;
+  State.frameCount++;
+
+  TimeSystem.update(dt);
+  Player.update(dt);
+  NPCSystem.update(dt);
+  Particles.update(dt);
+  Fishing.update(dt);
+  Weather.update();
+  AmbientFX.update(dt);
+  NPCEmotes.update(dt);
+  ScreenShake.update(dt);
+  Mining.update(dt);
+  Tips.update(dt);
+  Festivals.checkFestival();
+
+  Renderer.draw(timestamp);
+  Game.rafId = requestAnimationFrame(Game.loop);
+};
+
+// ===== PATCH KEY INPUT for mine & crafting =====
+const origKeyHandler = document.onkeydown;
+document.addEventListener('keydown', function(e) {
+  if (State.scene !== 'playing') return;
+
+  // Mine ESC
+  if (e.key==='Escape' && Mining.active) { Mining.exit(); return; }
+
+  // Crafting
+  if (e.key==='c'||e.key==='C') {
+    if (Crafting.open) {
+      Crafting.open = false;
+    } else if (!Dialogue.active && !Mining.active) {
+      Crafting.open = !Crafting.open;
+      if (Crafting.open) UI.notify('⚒ Crafting Table — nhấn [C] để craft, [X] để đóng');
+    }
+    return;
+  }
+
+  // Craft first available
+  if (e.key==='x'||e.key==='X') { Crafting.open=false; }
+
+  // Enter mine (M key near a cave-like area)
+  if ((e.key==='m'||e.key==='M') && !Mining.active && !Dialogue.active) {
+    const p=State.player;
+    const tx=Math.floor(p.x/TILE), ty=Math.floor(p.y/TILE);
+    if (tx>=30||ty>=20) { Mining.enter(); return; }
+    UI.notify('⛏ Đi về phía đông-nam để vào hầm mỏ! (M)');
+  }
+});
+
+// ===== PATCH STARTGAME to init ambient =====
+const _origStart = Game.startNewGame.bind(Game);
+Game.startNewGame = function() {
+  _origStart();
+  AmbientFX.init();
+  UI.notify('🌸 Chào mừng đến Cat Valley! Nhấn [C]=Craft, [M]=Mine, [F]=Fish');
+};
+
+const _origLoad = Game.loadGame.bind(Game);
+Game.loadGame = function() {
+  _origLoad();
+  AmbientFX.init();
+};
+
+// ===== ADDITIONAL HOTBAR & UI =====
+// Patch refreshHotbar to add mine button
+const _origRefreshHotbar = UI.refreshHotbar.bind(UI);
+UI.refreshHotbar = function() {
+  _origRefreshHotbar();
+  // Update controls hint
+  const hint = document.getElementById('controls-hint');
+  if (hint) {
+    hint.innerHTML = 'WASD: Di chuyển  |  E: Tương tác<br>I: Túi đồ  |  1-8: Hotbar<br>C: Crafting  |  M: Hầm mỏ<br>F: Câu cá  |  ESC: Tạm dừng';
+  }
+};
+
+// ===== WEATHER AMBIENT LIGHT ENHANCEMENT =====
+const _origDrawOverlay = DayNight.drawOverlay.bind(DayNight);
+DayNight.drawOverlay = function(ctx) {
+  _origDrawOverlay(ctx);
+  // Storm lightning
+  if (State.weatherType === 'storm' && Math.random() < 0.003) {
+    ctx.fillStyle = 'rgba(255,255,220,0.4)';
+    ctx.fillRect(0,0,CANVAS_W,CANVAS_H);
+    ScreenShake.trigger(3, 0.3);
+    UI.notify('⛈ Sấm sét!');
+  }
+};
+
+// ===== CROP GROWTH VISUAL INDICATOR =====
+// Patch drawCrop to add growth progress bar
+const _origDrawCrop = World.drawCrop.bind(World);
+World.drawCrop = function(ctx, crop, px, py) {
+  _origDrawCrop(ctx, crop, px, py);
+  if (crop.stage < 3) {
+    const progW = Math.floor((crop.timer / (crop.growTime/3 * (crop.stage+1))) * 24);
+    ctx.fillStyle='#1a3010';
+    ctx.fillRect(px+4, py+28, 24, 3);
+    ctx.fillStyle='#44cc44';
+    ctx.fillRect(px+4, py+28, Math.min(24,progW), 3);
+  }
+};
+
+// ===== INTERACTIVE MAP OBJECTS (wells, lamps) =====
+const _origInteract = Player.interact.bind(Player);
+Player.interact = function() {
+  if (Mining.active) return;
+
+  // Check for nearby prop interaction
+  const p = State.player;
+  const px = p.x + TILE/2, py = p.y + TILE/2;
+
+  const nearProp = PROPS.find(prop => {
+    const ppx = prop.x * TILE + TILE/2;
+    const ppy = prop.y * TILE + TILE/2;
+    return Math.abs(ppx - px) < TILE*1.5 && Math.abs(ppy - py) < TILE*1.5;
+  });
+
+  if (nearProp) {
+    if (nearProp.type === 'well') {
+      // Fill watering can
+      UI.notify('💧 Bình tưới đã được đổ đầy nước từ giếng!');
+      Particles.add('splash', px - State.camera.x, py - State.camera.y);
+      return;
+    }
+  }
+
+  _origInteract();
+};
+
+// ===== FINAL INIT SEQUENCE =====
+console.log('🐱 Cat Valley — Expansion Module Loaded');
+console.log('Systems active: Mining, Crafting, Festivals, AmbientFX, NPCEmotes, ScreenShake, Tips');
+
+</script>
+
+<script>
+// ============================================================
+//  CAT VALLEY — MODULE 3: AUDIO · ADVANCED UI · POLISH
+// ============================================================
+
+// ===== WEB AUDIO ENGINE =====
+const Audio = {
+  ctx: null,
+  masterGain: null,
+  musicGain: null,
+  sfxGain: null,
+  enabled: true,
+  currentTrack: null,
+  oscillators: [],
+
+  init() {
+    try {
+      Audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      Audio.masterGain = Audio.ctx.createGain();
+      Audio.masterGain.gain.value = 0.4;
+      Audio.masterGain.connect(Audio.ctx.destination);
+
+      Audio.musicGain = Audio.ctx.createGain();
+      Audio.musicGain.gain.value = 0.3;
+      Audio.musicGain.connect(Audio.masterGain);
+
+      Audio.sfxGain = Audio.ctx.createGain();
+      Audio.sfxGain.gain.value = 0.6;
+      Audio.sfxGain.connect(Audio.masterGain);
+
+      // Start ambient music after first interaction
+      document.addEventListener('click', () => {
+        if (Audio.ctx.state === 'suspended') Audio.ctx.resume();
+        if (!Audio.currentTrack) Audio.playAmbient();
+      }, {once: true});
+    } catch(e) {
+      console.warn('Web Audio not available');
+      Audio.enabled = false;
+    }
+  },
+
+  // Generate a tone
+  tone(freq, type, duration, gainVal, startTime, dest) {
+    if (!Audio.enabled || !Audio.ctx) return;
+    const osc = Audio.ctx.createOscillator();
+    const g = Audio.ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(gainVal || 0.1, startTime);
+    g.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+    osc.connect(g);
+    g.connect(dest || Audio.sfxGain);
+    osc.start(startTime);
+    osc.stop(startTime + duration);
+    return osc;
+  },
+
+  // SFX: footstep
+  sfxFootstep() {
+    if (!Audio.enabled || !Audio.ctx) return;
+    const now = Audio.ctx.currentTime;
+    const buf = Audio.ctx.createBuffer(1, Audio.ctx.sampleRate * 0.05, Audio.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.3));
+    }
+    const src = Audio.ctx.createBufferSource();
+    const g = Audio.ctx.createGain();
+    src.buffer = buf;
+    g.gain.value = 0.08;
+    src.connect(g); g.connect(Audio.sfxGain);
+    src.start(now);
+  },
+
+  // SFX: pickup / sparkle
+  sfxPickup() {
+    if (!Audio.enabled || !Audio.ctx) return;
+    const now = Audio.ctx.currentTime;
+    [523, 659, 784, 1046].forEach((f, i) => {
+      Audio.tone(f, 'triangle', 0.15, 0.08, now + i*0.06);
+    });
+  },
+
+  // SFX: interaction blip
+  sfxBlip() {
+    if (!Audio.enabled || !Audio.ctx) return;
+    const now = Audio.ctx.currentTime;
+    Audio.tone(440, 'square', 0.08, 0.05, now);
+    Audio.tone(660, 'square', 0.08, 0.05, now + 0.08);
+  },
+
+  // SFX: plant
+  sfxPlant() {
+    if (!Audio.enabled || !Audio.ctx) return;
+    const now = Audio.ctx.currentTime;
+    Audio.tone(220, 'sine', 0.2, 0.06, now);
+    Audio.tone(330, 'sine', 0.15, 0.04, now + 0.1);
+  },
+
+  // SFX: harvest
+  sfxHarvest() {
+    if (!Audio.enabled || !Audio.ctx) return;
+    const now = Audio.ctx.currentTime;
+    [392, 494, 587, 740].forEach((f, i) => {
+      Audio.tone(f, 'triangle', 0.2, 0.07, now + i*0.07);
+    });
+  },
+
+  // SFX: water splash
+  sfxSplash() {
+    if (!Audio.enabled || !Audio.ctx) return;
+    const now = Audio.ctx.currentTime;
+    const buf = Audio.ctx.createBuffer(1, Audio.ctx.sampleRate * 0.2, Audio.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.4)) * 0.4;
+    }
+    const src = Audio.ctx.createBufferSource();
+    const filt = Audio.ctx.createBiquadFilter();
+    filt.type = 'bandpass'; filt.frequency.value = 800;
+    const g = Audio.ctx.createGain(); g.gain.value = 0.3;
+    src.buffer = buf;
+    src.connect(filt); filt.connect(g); g.connect(Audio.sfxGain);
+    src.start(now);
+  },
+
+  // SFX: level up fanfare
+  sfxLevelUp() {
+    if (!Audio.enabled || !Audio.ctx) return;
+    const now = Audio.ctx.currentTime;
+    const notes = [262, 330, 392, 523, 659, 784, 1046];
+    notes.forEach((f, i) => {
+      Audio.tone(f, 'triangle', 0.25, 0.1, now + i*0.08);
+    });
+  },
+
+  // SFX: buy/sell
+  sfxCoin() {
+    if (!Audio.enabled || !Audio.ctx) return;
+    const now = Audio.ctx.currentTime;
+    Audio.tone(880, 'sine', 0.1, 0.08, now);
+    Audio.tone(1100, 'sine', 0.08, 0.06, now + 0.05);
+  },
+
+  // SFX: mine hit
+  sfxMine() {
+    if (!Audio.enabled || !Audio.ctx) return;
+    const now = Audio.ctx.currentTime;
+    const buf = Audio.ctx.createBuffer(1, Audio.ctx.sampleRate * 0.1, Audio.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.2)) * 0.6;
+    }
+    const src = Audio.ctx.createBufferSource();
+    const filt = Audio.ctx.createBiquadFilter();
+    filt.type = 'lowpass'; filt.frequency.value = 300;
+    const g = Audio.ctx.createGain(); g.gain.value = 0.5;
+    src.buffer = buf;
+    src.connect(filt); filt.connect(g); g.connect(Audio.sfxGain);
+    src.start(now);
+  },
+
+  // Generate procedural ambient music based on time/season
+  playAmbient() {
+    if (!Audio.enabled || !Audio.ctx) return;
+    Audio.stopAmbient();
+
+    const h = State.hour;
+    const season = State.season;
+
+    // Pentatonic scale based on season
+    const scales = {
+      0: [261, 294, 330, 392, 440, 523, 587, 659],  // spring - C major penta
+      1: [293, 330, 370, 440, 494, 587, 659, 740],  // summer - D major penta
+      2: [220, 247, 277, 330, 370, 440, 494, 554],  // autumn - A minor penta
+      3: [196, 220, 247, 294, 330, 392, 440, 494],  // winter - G minor penta
+    };
+    const scale = scales[season];
+
+    // Base drone
+    const droneFreq = h >= 20 || h < 5 ? 65 : 87;
+    const drone = Audio.ctx.createOscillator();
+    const droneG = Audio.ctx.createGain();
+    drone.type = 'sine';
+    drone.frequency.value = droneFreq;
+    droneG.gain.value = 0.04;
+    drone.connect(droneG); droneG.connect(Audio.musicGain);
+    drone.start();
+    Audio.oscillators.push(drone);
+
+    // Melody generator - plays random notes from scale
+    const melodyInterval = setInterval(() => {
+      if (!Audio.enabled || !Audio.ctx || State.scene !== 'playing') return;
+      const note = scale[Math.floor(Math.random() * scale.length)];
+      const octave = h >= 20 || h < 5 ? 1 : 2;
+      Audio.tone(note * octave, 'triangle', 0.4 + Math.random()*0.4, 0.04, Audio.ctx.currentTime, Audio.musicGain);
+    }, 600 + Math.random() * 400);
+
+    // Harmony notes
+    const harmonyInterval = setInterval(() => {
+      if (!Audio.enabled || !Audio.ctx || State.scene !== 'playing') return;
+      const note = scale[Math.floor(Math.random() * scale.length)];
+      Audio.tone(note * 1.5, 'sine', 0.8, 0.02, Audio.ctx.currentTime, Audio.musicGain);
+    }, 1200 + Math.random() * 800);
+
+    Audio.currentTrack = { drone, melodyInterval, harmonyInterval };
+
+    // Restart every 30s for variation
+    Audio._trackTimer = setTimeout(() => {
+      Audio.stopAmbient();
+      Audio.playAmbient();
+    }, 30000);
+  },
+
+  stopAmbient() {
+    if (Audio.currentTrack) {
+      try {
+        Audio.currentTrack.drone.stop();
+        clearInterval(Audio.currentTrack.melodyInterval);
+        clearInterval(Audio.currentTrack.harmonyInterval);
+      } catch(e) {}
+      Audio.currentTrack = null;
+    }
+    clearTimeout(Audio._trackTimer);
+    Audio.oscillators.forEach(o => { try { o.stop(); } catch(e){} });
+    Audio.oscillators = [];
+  },
+
+  // Update music based on context
+  updateMusicContext() {
+    const h = State.hour;
+    // Change track at key times
+    const shouldChange = [6, 10, 18, 21].includes(State.hour) && State.minute < 1;
+    if (shouldChange && Audio.currentTrack) {
+      Audio.stopAmbient();
+      Audio.playAmbient();
+    }
+  },
+};
+
+// Patch systems to play SFX
+const _origFarmHoe = Farming.hoe.bind(Farming);
+Farming.hoe = function(tx, ty) {
+  const result = _origFarmHoe(tx, ty);
+  if (result) Audio.sfxMine();
+  return result;
+};
+
+const _origFarmWater = Farming.water.bind(Farming);
+Farming.water = function(tx, ty) {
+  const result = _origFarmWater(tx, ty);
+  if (result) Audio.sfxSplash();
+  return result;
+};
+
+const _origFarmPlant = Farming.plant.bind(Farming);
+Farming.plant = function(tx, ty, seedId) {
+  const result = _origFarmPlant(tx, ty, seedId);
+  if (result) Audio.sfxPlant();
+  return result;
+};
+
+const _origFarmHarvest = Farming.harvest.bind(Farming);
+Farming.harvest = function(tx, ty) {
+  const result = _origFarmHarvest(tx, ty);
+  if (result) Audio.sfxHarvest();
+  return result;
+};
+
+const _origGainXP = Player.gainXP.bind(Player);
+Player.gainXP = function(amount) {
+  const oldLevel = State.player.level;
+  _origGainXP(amount);
+  if (State.player.level > oldLevel) Audio.sfxLevelUp();
+  else Audio.sfxPickup();
+};
+
+const _origBuyItem = UI.buyItem.bind(UI);
+UI.buyItem = function(id, price) {
+  _origBuyItem(id, price);
+  Audio.sfxCoin();
+};
+
+const _origSellItem = UI.sellItem.bind(UI);
+UI.sellItem = function(id, price) {
+  _origSellItem(id, price);
+  Audio.sfxCoin();
+};
+
+// Footstep audio
+let _footTimer = 0;
+const _origPlayerUpdate2 = Player.update.bind(Player);
+Player.update = function(dt) {
+  const wasMoving = State.player.state === 'walk' || State.player.state === 'run';
+  _origPlayerUpdate2(dt);
+  const isMoving = State.player.state === 'walk' || State.player.state === 'run';
+  if (isMoving) {
+    _footTimer -= dt;
+    if (_footTimer <= 0) {
+      _footTimer = State.player.state === 'run' ? 0.18 : 0.28;
+      Audio.sfxFootstep();
+    }
+  }
+};
+
+Audio.init();
+
+// ===== ADVANCED DIALOGUE PORTRAITS =====
+const Portrait = {
+  draw(ctx, npc, x, y) {
+    const size = 32;
+    // BG
+    ctx.fillStyle = npc ? npc.def.color + '33' : '#1a0e2e';
+    ctx.fillRect(x, y, size, size);
+    ctx.strokeStyle = npc ? npc.def.color : '#554466';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, size, size);
+
+    if (!npc) {
+      // Narrator icon
+      ctx.font = '18px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🐱', x + size/2, y + size/2 + 6);
+      ctx.textAlign = 'left';
+      return;
+    }
+
+    // Draw mini cat portrait
+    Sprite.drawCat(ctx, x + size/2, y + size/2 + 4, {
+      color: npc.def.color,
+      shadowColor: npc.def.color + 'aa',
+      eyeColor: '#1a0800',
+      nosColor: '#ff9999',
+      facing: 'down',
+      state: 'idle',
+      frame: Math.floor(Date.now()/400) % 3,
+      scale: 0.7,
+    });
+  }
+};
+
+// Patch dialogue to show portrait
+const _origDialogueStart = Dialogue.start.bind(Dialogue);
+Dialogue.start = function(npc, lines, onDone) {
+  _origDialogueStart(npc, lines, onDone);
+  Audio.sfxBlip();
+
+  // Draw portrait into the pre-existing canvas
+  const portEl = document.getElementById('dialogue-portrait');
+  if (portEl) {
+    const pctx = portEl.getContext('2d');
+    pctx.clearRect(0,0,40,40);
+    // BG
+    pctx.fillStyle = npc ? npc.def.color + '44' : '#2a1840';
+    pctx.fillRect(0,0,40,40);
+    if (npc) {
+      // Draw cat portrait centered
+      const shadow = Sprite._darken(npc.def.color);
+      Sprite.drawCat(pctx, 20, 36, {
+        color: npc.def.color,
+        shadowColor: shadow,
+        eyeColor: '#1a0800',
+        nosColor: '#ff8899',
+        facing: 'down',
+        state: 'idle',
+        frame: 0,
+        scale: 1,
+      });
+    } else {
+      pctx.font = '22px serif';
+      pctx.textAlign = 'center';
+      pctx.fillText('🐱', 20, 28);
+      pctx.textAlign = 'left';
+    }
+  }
+};
+
+// ===== ENHANCED MINIMAP with zone names =====
+const _origMinimap = Renderer.drawMinimap.bind(Renderer);
+Renderer.drawMinimap = function(ctx) {
+  _origMinimap(ctx);
+  // Zone labels
+  const mx = CANVAS_W - 46, my = 36;
+  ctx.fillStyle = '#ffcc66';
+  ctx.font = '5px monospace';
+  ctx.fillText('🏘', mx+8, my+8);   // Village center
+  ctx.fillText('🌊', mx+2, my+22);  // Lake
+  ctx.fillText('🌾', mx+2, my+16);  // Farm
+};
+
+// ===== ITEM TOOLTIP ENHANCEMENT =====
+document.getElementById('game-canvas').addEventListener('mousemove', function(e) {
+  if (State.scene !== 'playing') return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = CANVAS_W / rect.width;
+  const scaleY = CANVAS_H / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX + State.camera.x;
+  const my = (e.clientY - rect.top)  * scaleY + State.camera.y;
+
+  // Check if hovering over a crop
+  const tx = Math.floor(mx/TILE), ty = Math.floor(my/TILE);
+  const key = `${tx},${ty}`;
+  const crop = World.cropMap[key];
+  const tooltip = document.getElementById('tooltip');
+
+  if (crop) {
+    const def = ITEMS[crop.type];
+    const stageNames = ['Hạt giống','Mầm non','Đang lớn','Sẵn sàng thu hoạch!'];
+    tooltip.innerHTML = `<b>${def?.name || crop.type}</b><br>${stageNames[crop.stage]}<br>${crop.watered?'💧 Đã tưới':'🌵 Chưa tưới'}`;
+    tooltip.style.display = 'block';
+    tooltip.style.left = (e.clientX + 10) + 'px';
+    tooltip.style.top  = (e.clientY - 10) + 'px';
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+
+// ===== SEASON-BASED VISUAL CHANGES =====
+const SeasonVisuals = {
+  treeColors: {
+    0: '#ffb8cc', // spring - cherry blossom
+    1: '#449922', // summer - green
+    2: '#ee7722', // autumn - orange
+    3: '#e8f0f8', // winter - snow
+  },
+  treeCanopyColors: {
+    0: ['#ffb8cc','#ffccdd','#ff88aa'],
+    1: ['#449922','#66bb33','#aad060'],
+    2: ['#ee7722','#cc5511','#ffcc44'],
+    3: ['#ddeeff','#e8f4ff','#ffffff'],
+  },
+};
+
+// Patch drawProp to use season colors
+const _origDrawProp = World.drawProp.bind(World);
+World.drawProp = function(ctx, prop, px, py) {
+  if (prop.type === 'tree') {
+    const seasonIdx = State.season;
+    const colors = SeasonVisuals.treeCanopyColors[seasonIdx];
+
+    // Trunk
+    ctx.fillStyle = '#7a4820';
+    ctx.fillRect(px+12, py+14, 8, 18);
+    ctx.fillStyle = '#5a3010';
+    ctx.fillRect(px+14, py+14, 3, 18);
+
+    // Canopy - season colored
+    ctx.fillStyle = colors[0];
+    ctx.fillRect(px+3, py, 26, 22);
+    ctx.fillStyle = colors[1];
+    ctx.fillRect(px+6, py-5, 20, 16);
+    ctx.fillStyle = colors[2];
+    ctx.fillRect(px+9, py-10, 14, 12);
+
+    // Snow on top in winter
+    if (seasonIdx === 3) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(px+6, py-12, 20, 6);
+      ctx.fillRect(px+3, py-2, 26, 4);
+    }
+    // Blossom petals in spring
+    if (seasonIdx === 0 && Math.floor(Date.now()/1000)%3 === 0) {
+      ctx.fillStyle = '#ffddee';
+      ctx.fillRect(px+5, py-6, 4, 3);
+      ctx.fillRect(px+20, py-2, 4, 3);
+    }
+  } else {
+    _origDrawProp(ctx, prop, px, py);
+  }
+};
+
+// ===== SNOW ACCUMULATION in winter =====
+const SnowSystem = {
+  accumulated: false,
+  draw(ctx) {
+    if (State.season !== 3) { SnowSystem.accumulated = false; return; }
+    // Snow on ground edges of buildings
+    ctx.fillStyle = 'rgba(232,240,248,0.3)';
+    BUILDINGS.forEach(b => {
+      const bpx = b.x*TILE - State.camera.x;
+      const bpy = b.y*TILE - State.camera.y;
+      ctx.fillRect(bpx, bpy + b.h*TILE - 4, b.w*TILE, 6);
+    });
+  },
+};
+
+// Patch renderer for snow
+const _origRendererDraw2 = Renderer.draw.bind(Renderer);
+Renderer.draw = function(timestamp) {
+  _origRendererDraw2(timestamp);
+  if (!Mining.active) {
+    SnowSystem.draw(ctx);
+    Audio.updateMusicContext();
+  }
+};
+
+// ===== TIME-OF-DAY NPC SCHEDULE DISPLAY =====
+const ScheduleDisplay = {
+  visible: false,
+  toggle() { ScheduleDisplay.visible = !ScheduleDisplay.visible; },
+
+  draw(ctx) {
+    if (!ScheduleDisplay.visible) return;
+    const px=4, py=60, pw=140, ph=NPCSystem.npcs.length*14+20;
+    ctx.fillStyle='rgba(10,5,20,0.9)';
+    ctx.fillRect(px,py,pw,ph);
+    ctx.strokeStyle='#443366';
+    ctx.lineWidth=1;
+    ctx.strokeRect(px,py,pw,ph);
+    ctx.fillStyle='#cc88ff';
+    ctx.font='6px monospace';
+    ctx.fillText('👥 NPC SCHEDULE',px+6,py+10);
+
+    NPCSystem.npcs.forEach((npc,i) => {
+      const ny = py+20+i*13;
+      const rel = State.relationships[npc.def.id];
+      const hearts = rel ? '♥'.repeat(Math.min(rel.level, 3)) : '';
+      ctx.fillStyle = npc.state==='sleep'?'#555':'#c8a8e8';
+      ctx.font='5px monospace';
+      ctx.fillText(
+        `${npc.def.color==='#e88830'?'🟠':npc.def.color==='#3a8acc'?'🔵':npc.def.color==='#88aa44'?'🟢':'🟣'} ${npc.def.name.split(' ')[1]||npc.def.name} [${npc.state}]${hearts}`,
+        px+4, ny
+      );
+    });
+  },
+};
+
+// Add T key for schedule
+document.addEventListener('keydown', e => {
+  if (State.scene !== 'playing') return;
+  if (e.key==='t'||e.key==='T') ScheduleDisplay.toggle();
+  if (e.key==='n'||e.key==='N') {
+    // Skip to next hour (dev shortcut)
+    State.hour = (State.hour+1)%24;
+    State.minute = 0;
+    UI.notify(`⏩ Nhảy đến ${String(State.hour).padStart(2,'0')}:00`);
+  }
+});
+
+// Patch renderer for schedule
+const _origRD3 = Renderer.draw.bind(Renderer);
+Renderer.draw = function(ts) {
+  _origRD3(ts);
+  if (!Mining.active) ScheduleDisplay.draw(ctx);
+};
+
+// ===== FISHING MINIGAME ENHANCEMENT =====
+Fishing.drawBar = function(ctx) {
+  if (!Fishing.active) return;
+
+  const bx = CANVAS_W/2-60, by = CANVAS_H-70, bw=120, bh=16;
+
+  // Background panel
+  ctx.fillStyle='rgba(10,5,20,0.85)';
+  ctx.fillRect(bx-10, by-20, bw+20, bh+36);
+  ctx.strokeStyle='#554466';
+  ctx.lineWidth=1;
+  ctx.strokeRect(bx-10, by-20, bw+20, bh+36);
+
+  // Label
+  ctx.fillStyle='#88ccff';
+  ctx.font='6px monospace';
+  ctx.textAlign='center';
+  const label = Fishing.phase==='waiting'?'⏳ Chờ cá cắn...':(Fishing.phase==='biting'?'🐟 CÁ CẮN! Nhấn [E]!':'');
+  ctx.fillText(label, CANVAS_W/2, by-8);
+
+  // Bar
+  ctx.fillStyle='#1a3040'; ctx.fillRect(bx,by,bw,bh);
+  // Green zone
+  ctx.fillStyle='rgba(68,204,68,0.6)'; ctx.fillRect(bx+bw*0.3, by, bw*0.4, bh);
+  // Fish indicator
+  if (Fishing.phase==='biting') {
+    const fishX = bx + (Fishing.reel/100)*bw;
+    ctx.fillStyle='#ee4422';
+    ctx.fillRect(fishX-4, by, 8, bh);
+    ctx.fillStyle='#ff8866';
+    ctx.fillRect(fishX-2, by+2, 4, bh-4);
+    // Urgency flash
+    if (Math.floor(Fishing.biteWindow*4)%2===0) {
+      ctx.strokeStyle='#ff4422';
+      ctx.lineWidth=2;
+      ctx.strokeRect(bx-10,by-20,bw+20,bh+36);
+    }
+  }
+  // Border
+  ctx.strokeStyle='#443355'; ctx.lineWidth=1; ctx.strokeRect(bx,by,bw,bh);
+
+  // Timer
+  if (Fishing.phase==='biting') {
+    ctx.fillStyle=Fishing.biteWindow>1?'#88ee44':'#ee4422';
+    ctx.fillText(`${Fishing.biteWindow.toFixed(1)}s`, CANVAS_W/2, by+bh+12);
+  }
+  ctx.textAlign='left';
+
+  // Draw bobber
+  const camX=State.camera.x, camY=State.camera.y;
+  const bobT = Date.now()/200;
+  const bobSx = Fishing.bobX-camX;
+  const bobSy = Fishing.bobY-camY+Math.sin(bobT)*2-2;
+  ctx.fillStyle='#ffcc44';
+  ctx.fillRect(bobSx-2,bobSy-2,5,5);
+  ctx.fillStyle='#ee4422';
+  ctx.fillRect(bobSx-1,bobSy+1,3,3);
+};
+
+// ===== COMPREHENSIVE CONTROLS OVERLAY =====
+const ControlsScreen = {
+  show: false,
+  draw(ctx) {
+    if (!ControlsScreen.show) return;
+    const pw=220, ph=200;
+    const px=(CANVAS_W-pw)/2, py=(CANVAS_H-ph)/2;
+    ctx.fillStyle='rgba(10,5,20,0.95)';
+    ctx.fillRect(px,py,pw,ph);
+    ctx.strokeStyle='#cc88ff';
+    ctx.lineWidth=2;
+    ctx.strokeRect(px,py,pw,ph);
+
+    const lines=[
+      ['⌨ CONTROLS','#cc88ff'],
+      ['',''],
+      ['WASD / ↑↓←→','Di chuyển'],
+      ['SHIFT + WASD','Chạy nhanh'],
+      ['E','Tương tác / Câu cá'],
+      ['I','Túi đồ'],
+      ['C','Crafting table'],
+      ['M','Vào hầm mỏ'],
+      ['F','Câu cá nhanh'],
+      ['T','Xem lịch NPC'],
+      ['N','Skip time (dev)'],
+      ['1-8 / Scroll','Chọn công cụ'],
+      ['ESC','Pause menu'],
+      ['',''],
+      ['[Click đây để đóng]','#ffcc66'],
+    ];
+
+    ctx.font='6px monospace';
+    lines.forEach(([key,val],i) => {
+      if (!key) return;
+      ctx.fillStyle=val.startsWith('#')?val:'#ffcc66';
+      if (val.startsWith('#')) {
+        ctx.textAlign='center';
+        ctx.fillText(key, px+pw/2, py+14+i*12);
+      } else {
+        ctx.textAlign='left';
+        ctx.fillStyle='#88ccff';
+        ctx.fillText(key, px+10, py+14+i*12);
+        ctx.fillStyle='#c8a8e8';
+        ctx.fillText(val, px+100, py+14+i*12);
+      }
+    });
+    ctx.textAlign='left';
+  },
+};
+
+document.getElementById('game-canvas').addEventListener('click', () => {
+  if (ControlsScreen.show) ControlsScreen.show = false;
+});
+
+const _origRD4 = Renderer.draw.bind(Renderer);
+Renderer.draw = function(ts) {
+  _origRD4(ts);
+  if (!Mining.active) ControlsScreen.draw(ctx);
+};
+
+Game.showControls = function() {
+  if (State.scene === 'playing') {
+    ControlsScreen.show = true;
+  } else {
+    Dialogue.start(null, [
+      '⌨ WASD/Arrows: Di chuyển  |  Shift: Chạy',
+      'E: Tương tác, câu cá, thu hoạch',
+      'I: Túi đồ  |  C: Crafting  |  M: Hầm mỏ',
+      'F: Câu cá  |  T: Lịch NPC  |  1-8: Hotbar',
+      'ESC: Tạm dừng  |  N: Skip thời gian (dev)',
+    ]);
+  }
+};
+
+// ===== RELATIONSHIP GIFT PANEL =====
+const GiftPanel = {
+  open: false,
+  targetNPC: null,
+
+  tryOpen(npc) {
+    const gifts = State.inventory.filter(s => ITEMS[s.id]?.type === 'gift');
+    if (gifts.length === 0) return;
+    GiftPanel.open = true;
+    GiftPanel.targetNPC = npc;
+  },
+
+  draw(ctx) {
+    if (!GiftPanel.open || !GiftPanel.targetNPC) return;
+    const gifts = State.inventory.filter(s => ITEMS[s.id]?.type === 'gift');
+    if (gifts.length === 0) { GiftPanel.open = false; return; }
+
+    const pw=160, ph=gifts.length*18+32;
+    const px=(CANVAS_W-pw)/2, py=(CANVAS_H-ph)/2;
+    ctx.fillStyle='#f0e8c8';
+    ctx.fillRect(px,py,pw,ph);
+    ctx.strokeStyle='#8a6030';
+    ctx.lineWidth=2;
+    ctx.strokeRect(px,py,pw,ph);
+
+    ctx.fillStyle='#442200';
+    ctx.font='7px monospace';
+    ctx.textAlign='center';
+    ctx.fillText(`🎁 Tặng quà cho ${GiftPanel.targetNPC.def.name}`, px+pw/2, py+12);
+
+    gifts.forEach((slot,i) => {
+      const def = ITEMS[slot.id];
+      const gy=py+22+i*18;
+      ctx.fillStyle='#e8d0a8';
+      ctx.fillRect(px+4,gy,pw-8,16);
+      ctx.fillStyle='#442200';
+      ctx.font='6px monospace';
+      ctx.textAlign='left';
+      ctx.fillText(`${def.icon} ${def.name} (+${def.friendship}💕)`, px+10, gy+11);
+    });
+    ctx.fillStyle='#8a6030';
+    ctx.font='5px monospace';
+    ctx.textAlign='center';
+    ctx.fillText('[E] Chọn  |  [X] Đóng', px+pw/2, py+ph-5);
+    ctx.textAlign='left';
+  },
+};
+
+const _origRD5 = Renderer.draw.bind(Renderer);
+Renderer.draw = function(ts) {
+  _origRD5(ts);
+  if (!Mining.active) GiftPanel.draw(ctx);
+};
+
+// ===== FINAL GAME LOOP PATCH — everything integrated =====
+const _finalLoop = Game.loop;
+Game.loop = function(timestamp) {
+  if (!Game.running || State.scene === 'title') return;
+  if (State.scene === 'paused') {
+    Game.rafId = requestAnimationFrame(Game.loop);
+    return;
+  }
+  const dt = Math.min((timestamp-(State.lastTime||timestamp))/1000, 0.05);
+  State.lastTime = timestamp;
+  State.dt = dt;
+  State.frameCount++;
+
+  TimeSystem.update(dt);
+  Player.update(dt);
+  NPCSystem.update(dt);
+  Particles.update(dt);
+  Fishing.update(dt);
+  Weather.update();
+  AmbientFX.update(dt);
+  NPCEmotes.update(dt);
+  ScreenShake.update(dt);
+  Mining.update(dt);
+  Tips.update(dt);
+  Festivals.checkFestival();
+  Audio.updateMusicContext();
+
+  Renderer.draw(timestamp);
+  Game.rafId = requestAnimationFrame(Game.loop);
+};
+
+// ===== STARTUP LOG =====
+console.log('%c🐱 CAT VALLEY — FULLY LOADED', 'color:#ffcc66;font-size:16px;font-weight:bold');
+console.log('%c✅ Systems: World · Player · NPC · Farming · Fishing · Mining · Crafting · Weather · Seasons · Festivals · Audio · Particles · Dialogue · Shop · Inventory · Quests · Save', 'color:#88cc44');
+console.log('%c🎮 Press any key or click to start. Controls: WASD=Move E=Interact I=Inventory C=Craft M=Mine F=Fish', 'color:#c8a8e8');
+</script>
